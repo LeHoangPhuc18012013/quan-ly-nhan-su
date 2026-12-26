@@ -1,0 +1,1111 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý nhân sự</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232563eb'/%3E%3Ccircle cx='32' cy='24' r='10' fill='%23fff'/%3E%3Cpath d='M16 50c2.5-10 9.5-15 16-15s13.5 5 16 15' fill='%23fff'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #9ca3af;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --success: #047857;
+      --success-soft: #ecfdf5;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 45px rgba(15, 23, 42, 0.14);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
+    .brand-title { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-count { font-size: 14px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 620px; justify-content: flex-end; }
+    .search-box { position: relative; flex: 1; min-width: 160px; }
+    .search-box svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted); pointer-events: none; }
+
+    .search-input {
+      width: 100%; height: 40px; padding: 0 34px 0 40px;
+      border: 1px solid var(--border); border-radius: 999px;
+      background: var(--surface-soft); font-size: 14.5px; outline: none;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-input:focus { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    .search-clear {
+      position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+      width: 26px; height: 26px; border: none; border-radius: 50%;
+      background: transparent; color: var(--text-muted); display: none;
+      align-items: center; justify-content: center; padding: 0;
+    }
+    .search-clear:hover { background: var(--border); color: var(--text); }
+    .search-clear.visible { display: flex; }
+
+    .view-switch { display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; padding: 3px; flex-shrink: 0; }
+    .view-btn { height: 32px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--text-secondary); font-size: 13.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, color 0.15s, box-shadow 0.15s; }
+    .view-btn svg { width: 15px; height: 15px; }
+    .view-btn.active { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+
+    .icon-btn {
+      height: 40px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff; color: var(--text-secondary);
+      display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, color 0.15s; white-space: nowrap; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--surface-soft); border-color: var(--border-strong); color: var(--text); }
+    .icon-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+    .main-container { max-width: 1360px; margin: 0 auto; padding: 24px 20px 120px; }
+
+    .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+    .profile-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg);
+      overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
+      text-align: left; padding: 0; box-shadow: var(--shadow-sm);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .profile-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #d1d5db; }
+    .profile-card:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 2px; }
+
+    .card-photo-wrap { width: 100%; aspect-ratio: 1 / 1; background: var(--surface-soft); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .card-stt { position: absolute; top: 10px; left: 10px; z-index: 2; min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: var(--text-secondary); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
+    .card-photo { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+    .card-initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; user-select: none; }
+
+    .card-body { padding: 13px 14px 15px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .card-name { font-size: 16px; font-weight: 650; color: var(--text); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-meta { font-size: 13.5px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-meta.subtle { color: var(--text-muted); font-size: 13px; }
+
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; width: fit-content; }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); }
+
+    .table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .table-hint { font-size: 13.5px; color: var(--text-muted); }
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; box-shadow: var(--shadow-sm); }
+    .hr-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; min-width: 2150px; }
+    .hr-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-soft); color: var(--text-secondary); font-weight: 650; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); border-right: 1px solid #f1f5f9; white-space: nowrap; font-size: 13px; }
+    .hr-table tbody td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; border-right: 1px solid #f8fafc; vertical-align: top; color: var(--text); line-height: 1.45; max-width: 240px; word-break: break-word; }
+    .hr-table tbody tr { cursor: pointer; transition: background 0.12s; }
+    .hr-table tbody tr:hover td { background: #f8fafc; }
+    .hr-table tbody tr:last-child td { border-bottom: none; }
+
+    .col-sticky-stt { position: sticky; left: 0; z-index: 1; background: #fff; width: 52px; min-width: 52px; text-align: center !important; color: var(--text-muted); font-weight: 600; }
+    .hr-table thead th.col-sticky-stt { z-index: 4; background: var(--surface-soft); }
+    .col-sticky-name { position: sticky; left: 52px; z-index: 1; background: #fff; min-width: 190px; box-shadow: 1px 0 0 var(--border); }
+    .hr-table thead th.col-sticky-name { z-index: 4; background: var(--surface-soft); }
+    .hr-table tbody tr:hover td.col-sticky-stt, .hr-table tbody tr:hover td.col-sticky-name { background: #f8fafc; }
+
+    .table-person { display: flex; align-items: center; gap: 9px; }
+    .table-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; object-position: center 20%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; }
+    .table-name-text { font-weight: 600; }
+    .table-bhxh-cell { min-width: 210px; }
+    .table-bhxh-main { font-weight: 650; }
+    .table-bhxh-inc { margin-top: 3px; font-size: 12px; color: var(--success); display: flex; flex-direction: column; gap: 2px; }
+    .cell-note { white-space: pre-wrap; min-width: 160px; }
+    .cell-muted { color: #cbd5e1; }
+
+    .empty-state { min-height: 62vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 20px; }
+    .empty-icon { width: 76px; height: 76px; border-radius: 50%; background: var(--surface-soft); border: 1px dashed var(--border-strong); color: var(--text-muted); display: flex; align-items: center; justify-content: center; margin-bottom: 18px; }
+    .empty-icon svg { width: 34px; height: 34px; }
+    .empty-title { margin: 0 0 8px; font-size: 20px; font-weight: 650; }
+    .empty-desc { margin: 0 0 24px; max-width: 380px; font-size: 15px; color: var(--text-secondary); }
+    .empty-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+    .btn-primary { height: 44px; padding: 0 22px; border: none; border-radius: 999px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { height: 44px; padding: 0 20px; border: 1px solid var(--border-strong); border-radius: 999px; background: #fff; color: var(--text); font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-secondary:hover { background: var(--surface-soft); }
+    .btn-text-link { border: none; background: none; color: var(--text-muted); font-size: 14px; padding: 6px 10px; text-decoration: underline; text-underline-offset: 3px; }
+    .btn-text-link:hover { color: var(--text-secondary); }
+    .btn-danger-ghost { height: 42px; padding: 0 16px; border: none; border-radius: 999px; background: transparent; color: var(--danger); font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-danger-ghost:hover { background: var(--danger-soft); }
+
+    .fab-add {
+      position: fixed; right: 28px; bottom: 28px; z-index: 30;
+      width: 64px; height: 64px; border-radius: 50%; border: none;
+      background: var(--accent); color: #fff;
+      box-shadow: 0 10px 28px rgba(37, 99, 235, 0.34);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .fab-add:hover { background: var(--accent-hover); transform: scale(1.06); }
+    .fab-add svg { width: 30px; height: 30px; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.42); display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(3px); }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog { width: 100%; max-width: 640px; max-height: 92vh; background: #fff; border-radius: 22px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden; }
+    .modal-dialog.small { max-width: 420px; }
+    .modal-header { padding: 17px 22px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+    .modal-title { margin: 0; font-size: 19px; font-weight: 700; }
+    .modal-close { width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--surface-soft); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .modal-close:hover { background: var(--border); color: var(--text); }
+    .modal-body { padding: 20px 22px; overflow-y: auto; flex: 1; }
+    .modal-footer { padding: 14px 22px; border-top: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; flex-shrink: 0; }
+    .footer-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+    .photo-uploader { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--surface-soft); margin-bottom: 20px; }
+    .photo-uploader.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .photo-preview { width: 84px; height: 84px; border-radius: 16px; background: #e5e7eb; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+    .photo-uploader-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .photo-uploader-hint { font-size: 13px; color: var(--text-muted); }
+    .photo-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn-chip { height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border-strong); background: #fff; font-size: 13.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-chip:hover { background: var(--surface-hover); }
+    .btn-chip.accent { border-color: #bfdbfe; background: var(--accent-soft); color: var(--accent); }
+    .btn-chip.danger { color: var(--danger); border-color: #fecaca; }
+
+    .form-section-title { margin: 22px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+    .form-section-title.first { margin-top: 4px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-grid-name { display: grid; grid-template-columns: 78px 140px 1fr; gap: 12px; }
+    .form-group { margin-bottom: 13px; }
+    .form-label { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+    .form-label .req { color: var(--danger); margin-left: 2px; }
+    .form-input, .form-textarea, .form-select { width: 100%; padding: 10px 13px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #fff; font-size: 14.5px; outline: none; }
+    .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    .form-input.readonly { background: var(--surface-soft); color: var(--text-secondary); border-color: var(--border); }
+    .form-textarea { min-height: 86px; resize: vertical; }
+    .auto-hint { margin-top: 6px; font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .bhxh-box { border: 1px solid #dbeafe; background: #f8fbff; border-radius: var(--radius-md); padding: 14px; margin-bottom: 14px; }
+    .bhxh-inc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 10px; flex-wrap: wrap; }
+    .bhxh-inc-title { font-size: 13.5px; font-weight: 650; color: var(--text-secondary); }
+    .bhxh-inc-list { display: flex; flex-direction: column; gap: 10px; }
+    .bhxh-inc-row { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .bhxh-inc-grid { display: grid; grid-template-columns: 1.05fr 1fr 1fr auto; gap: 8px; align-items: end; }
+    .mini-label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 3px; }
+    .bhxh-inc-row .form-input { padding: 8px 10px; font-size: 13.5px; }
+    .bhxh-summary-line { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #bfdbfe; font-size: 13.5px; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .bhxh-summary-line strong { color: var(--accent); font-size: 14.5px; }
+
+    .divider { height: 1px; background: #f1f5f9; margin: 20px 0 16px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+    .section-label { font-size: 14px; font-weight: 700; margin: 0; }
+    .section-sub { font-size: 13px; color: var(--text-muted); margin: 2px 0 0; }
+    .extra-row { display: grid; grid-template-columns: 1fr 1.2fr auto; gap: 8px; margin-bottom: 10px; align-items: center; }
+
+    .btn-icon-sm { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0; }
+    .btn-icon-sm:hover:not(:disabled) { background: var(--surface-hover); color: var(--text); }
+    .btn-icon-sm:disabled { opacity: 0.35; cursor: default; }
+    .btn-icon-sm.danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+
+    .detail-hero { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+    .detail-photo-btn { width: 104px; height: 104px; border-radius: 20px; border: none; padding: 0; overflow: hidden; background: var(--surface-soft); flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: zoom-in; box-shadow: var(--shadow-sm); }
+    .detail-photo-btn.no-photo { cursor: default; }
+    .detail-photo-btn img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+    .detail-hero-info { min-width: 0; flex: 1; }
+    .detail-name { margin: 4px 0 6px; font-size: 23px; font-weight: 700; line-height: 1.25; word-break: break-word; }
+    .detail-hero-tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .detail-section { margin-bottom: 18px; }
+    .detail-section-title { font-size: 12.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px 2px; }
+    .detail-list { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: #fff; }
+    .detail-item { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 3px; }
+    .detail-item:last-child { border-bottom: none; }
+    .detail-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .detail-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+    .detail-value { font-size: 15.5px; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+    .detail-value.empty { color: #cbd5e1; font-style: italic; font-size: 14px; }
+    .detail-bhxh-history { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .detail-bhxh-item { background: var(--surface-soft); border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+    .detail-bhxh-amt { font-weight: 700; color: var(--success); }
+    .detail-actions-inline { display: flex; gap: 6px; flex-shrink: 0; }
+    .mini-action { border: none; background: var(--surface-soft); color: var(--text-secondary); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+    .mini-action.call { background: var(--accent-soft); color: var(--accent); }
+    .detail-timestamp { margin-top: 10px; font-size: 12px; color: var(--text-muted); text-align: right; }
+
+    .field-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .field-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; }
+    .field-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .field-name-input { width: 100%; border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; margin-left: -6px; font-size: 14.5px; font-weight: 600; background: transparent; outline: none; }
+    .field-name-input:focus { background: #fff; border-color: var(--accent); }
+    .field-row-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+    .field-type-badge { background: var(--surface-soft); color: var(--text-secondary); padding: 2px 8px; border-radius: 999px; font-weight: 500; }
+    .toggle-card { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary); user-select: none; }
+    .toggle-card input { accent-color: var(--accent); }
+    .field-row-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .add-field-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .add-field-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+    .add-field-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .backup-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    .lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(15, 23, 42, 0.88); display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 14px; box-shadow: var(--shadow-lg); object-fit: contain; }
+
+    .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); z-index: 90; background: #111827; color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 14px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 720px) {
+      .header-inner { padding: 12px 14px; gap: 10px; }
+      .header-actions { width: 100%; max-width: none; }
+      .icon-btn span, .view-btn span { display: none; }
+      .icon-btn { width: 40px; padding: 0; justify-content: center; }
+      .main-container { padding: 16px 12px 110px; }
+      .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .fab-add { right: 20px; bottom: 20px; width: 60px; height: 60px; }
+      .modal-backdrop { padding: 0; align-items: flex-end; }
+      .modal-dialog { max-height: 94vh; border-radius: 22px 22px 0 0; }
+      .modal-dialog.small { max-width: 100%; margin: 16px; border-radius: 20px; align-self: center; }
+      .form-grid-2, .form-grid-name, .bhxh-inc-grid, .add-field-grid { grid-template-columns: 1fr; }
+      .col-sticky-name { position: static; box-shadow: none; min-width: 170px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 class="brand-title" id="appTitle">Quản lý nhân sự</h1>
+        <span class="brand-count" id="profileCount"></span>
+      </div>
+      <div class="header-actions">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="searchInput" class="search-input" placeholder="Tìm tên, mã NV, CCCD, chức danh..." autocomplete="off" />
+          <button type="button" id="searchClear" class="search-clear" title="Xóa tìm kiếm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
+        <div class="view-switch">
+          <button type="button" id="viewCardsBtn" class="view-btn active" title="Xem dạng thẻ có ảnh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg><span>Thẻ</span></button>
+          <button type="button" id="viewTableBtn" class="view-btn" title="Xem dạng bảng đầy đủ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="9" x2="9" y2="21"></line></svg><span>Bảng</span></button>
+        </div>
+        <button type="button" id="openSettingsBtn" class="icon-btn" title="Tùy chỉnh &amp; Xuất Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg><span>Tùy chỉnh</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <div id="profileGrid" class="profile-grid"></div>
+    <div id="tableContainer" style="display: none;">
+      <div class="table-toolbar">
+        <span class="table-hint">Kéo sang phải để xem đủ 19 cột. Bấm vào dòng bất kỳ để xem chi tiết hoặc chỉnh sửa.</span>
+        <button type="button" class="btn-chip" id="tableExportCsvBtn">Xuất Excel (.csv)</button>
+      </div>
+      <div class="table-wrap"><table class="hr-table"><thead id="hrTableHead"></thead><tbody id="hrTableBody"></tbody></table></div>
+    </div>
+    <div id="emptyState" class="empty-state" style="display: none;">
+      <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>
+      <h2 class="empty-title" id="emptyTitle">Chưa có hồ sơ nào</h2>
+      <p class="empty-desc" id="emptyDesc">Bấm nút dấu + ở góc dưới bên phải để thêm người đầu tiên.</p>
+      <div class="empty-actions" id="emptyActions">
+        <button type="button" class="btn-primary" id="emptyAddBtn">+ Thêm người đầu tiên</button>
+        <button type="button" class="btn-text-link" id="loadDemoBtn">Thử xem với vài hồ sơ mẫu</button>
+      </div>
+    </div>
+  </main>
+
+  <button type="button" id="fabAdd" class="fab-add" title="Thêm hồ sơ mới" aria-label="Thêm hồ sơ mới">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+  </button>
+
+  <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="editModalTitle">Thêm hồ sơ mới</h2>
+        <button type="button" class="modal-close" data-close="editModal" aria-label="Đóng">✕</button>
+      </div>
+      <form id="profileForm" class="modal-body">
+        <div class="photo-uploader" id="photoDropZone">
+          <div class="photo-preview" id="photoPreview" title="Bấm để chọn ảnh"></div>
+          <div class="photo-uploader-info">
+            <div style="font-weight: 600; font-size: 14.5px;">Ảnh đại diện</div>
+            <div class="photo-uploader-hint">Tải ảnh mặt rõ để dễ nhận ra nhanh hơn</div>
+            <div class="photo-btn-row">
+              <button type="button" class="btn-chip" id="pickPhotoBtn">Chọn ảnh</button>
+              <button type="button" class="btn-chip danger" id="removePhotoBtn" style="display: none;">Xóa ảnh</button>
+            </div>
+          </div>
+          <input type="file" id="photoFileInput" accept="image/*" hidden />
+        </div>
+
+        <div class="form-section-title first">Thông tin cá nhân</div>
+        <div class="form-grid-name">
+          <div class="form-group"><label class="form-label" for="sttInput">STT</label><input type="text" id="sttInput" class="form-input readonly" readonly /></div>
+          <div class="form-group"><label class="form-label" for="f_empCode">Mã nhân viên</label><input type="text" id="f_empCode" class="form-input" placeholder="Vd: NV001" /></div>
+          <div class="form-group"><label class="form-label" for="nameInput">Họ và tên <span class="req">*</span></label><input type="text" id="nameInput" class="form-input" placeholder="Ví dụ: Nguyễn Thị Lan" required /></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label" for="f_position">Chức danh</label><input type="text" id="f_position" class="form-input" placeholder="Vd: Kế toán, Nhân viên bán hàng..." /></div>
+          <div class="form-group"><label class="form-label" for="f_gender">Giới tính</label><select id="f_gender" class="form-select"><option value="">-- Chọn giới tính --</option><option value="Nam">Nam</option><option value="Nữ">Nữ</option></select></div>
+        </div>
+
+        <div class="form-group"><label class="form-label" for="f_birthDate">Ngày sinh</label><input type="date" id="f_birthDate" class="form-input" /></div>
+        <div id="phoneSlot"></div>
+        <div class="form-section-title">Giấy tờ CCCD &amp; Địa chỉ</div>
+        <div class="form-group"><label class="form-label" for="f_cccd">Số CCCD</label><input type="text" id="f_cccd" class="form-input" inputmode="numeric" placeholder="Nhập 12 số CCCD" /></div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label" for="f_cccdIssueDate">Ngày cấp</label><input type="date" id="f_cccdIssueDate" class="form-input" /></div>
+          <div class="form-group"><label class="form-label" for="f_cccdIssuePlace">Nơi cấp</label><input type="text" id="f_cccdIssuePlace" list="issuePlaceOptions" class="form-input" placeholder="Vd: Cục CS QLHC về TTXH" /></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="f_permanentAddress">Địa chỉ nơi thường trú</label><input type="text" id="f_permanentAddress" class="form-input" placeholder="Nhập địa chỉ theo CCCD" /></div>
+        <div class="form-group"><label class="form-label" for="f_tempAddress">Địa chỉ tạm trú</label><input type="text" id="f_tempAddress" class="form-input" placeholder="Nhập nơi ở hiện tại (nếu khác thường trú)" /></div>
+
+        <div class="form-section-title">Công việc &amp; Thâm niên</div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label" for="f_joinDate">Ngày vào Công ty</label><input type="date" id="f_joinDate" class="form-input" /></div>
+          <div class="form-group"><label class="form-label" for="seniorityPreview">Thâm niên làm việc (tự tính)</label><input type="text" id="seniorityPreview" class="form-input readonly" readonly placeholder="Chọn ngày vào để tự tính" /></div>
+        </div>
+
+        <div class="form-section-title">Mức lương đóng BHXH</div>
+        <div class="bhxh-box">
+          <div class="form-grid-2">
+            <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="bhxhBaseInput">Mức lương đóng BHXH ban đầu</label><input type="text" id="bhxhBaseInput" class="form-input" inputmode="numeric" placeholder="Ví dụ: 5.000.000" /></div>
+            <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="bhxhDateInput">Ngày bắt đầu đóng (tùy chọn)</label><input type="date" id="bhxhDateInput" class="form-input" /></div>
+          </div>
+          <div class="bhxh-inc-head">
+            <span class="bhxh-inc-title">Mức tăng lương đóng BHXH</span>
+            <button type="button" class="btn-chip accent" id="addBhxhIncBtn">+ Thêm mức tăng</button>
+          </div>
+          <div id="bhxhIncList" class="bhxh-inc-list"></div>
+          <div class="bhxh-summary-line"><span>Mức đóng BHXH hiện tại:</span><strong id="bhxhCurrentPreview">—</strong></div>
+        </div>
+
+        <div class="form-section-title">Hợp đồng lao động (HĐLĐ)</div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label" for="f_contractType">Loại HĐLĐ</label><input type="text" id="f_contractType" list="contractTypeOptions" class="form-input" placeholder="Chọn hoặc tự nhập" /></div>
+          <div class="form-group"><label class="form-label" for="f_contractDuration">Thời hạn HĐ</label><input type="text" id="f_contractDuration" list="contractDurationOptions" class="form-input" placeholder="Vd: 12 tháng" /></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label" for="f_contractStart">Thời gian HĐ từ</label><input type="date" id="f_contractStart" class="form-input" /></div>
+          <div class="form-group"><label class="form-label" for="f_contractEnd">Thời gian kết thúc HĐ</label><input type="date" id="f_contractEnd" class="form-input" /><div class="auto-hint" id="contractEndHint"></div></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="f_contractRenewal">Ngày tái ký HĐLĐ</label><input type="date" id="f_contractRenewal" class="form-input" /></div>
+
+        <div class="form-section-title">Ghi chú</div>
+        <div class="form-group"><textarea id="f_note" class="form-textarea" placeholder="Nhập ghi chú về nhân viên này..."></textarea></div>
+
+        <div id="customSchemaFieldsWrap"></div>
+
+        <div class="divider"></div>
+        <div class="section-head">
+          <div><h3 class="section-label">Thông tin riêng thêm</h3><p class="section-sub">Chỉ dành riêng cho người này (không bắt buộc)</p></div>
+          <button type="button" class="btn-chip" id="addExtraRowBtn">+ Thêm dòng</button>
+        </div>
+        <div id="extraFieldsContainer"></div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" class="btn-danger-ghost" id="editDeleteBtn" style="display: none;">Xóa hồ sơ</button>
+        <div class="footer-right">
+          <button type="button" class="btn-secondary" data-close="editModal">Hủy</button>
+          <button type="submit" form="profileForm" class="btn-primary">Lưu hồ sơ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="issuePlaceOptions"><option value="Cục CS QLHC về TTXH"></option><option value="Bộ Công an"></option><option value="Cục Cảnh sát ĐKQL cư trú và DLQG về dân cư"></option></datalist>
+  <datalist id="contractTypeOptions"><option value="Thử việc"></option><option value="Xác định thời hạn"></option><option value="Không xác định thời hạn"></option><option value="Hợp đồng thời vụ"></option><option value="Cộng tác viên"></option></datalist>
+  <datalist id="contractDurationOptions"><option value="2 tháng"></option><option value="6 tháng"></option><option value="12 tháng"></option><option value="24 tháng"></option><option value="36 tháng"></option><option value="Không thời hạn"></option></datalist>
+
+  <div id="detailModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header"><h2 class="modal-title">Hồ sơ nhân sự</h2><button type="button" class="modal-close" data-close="detailModal" aria-label="Đóng">✕</button></div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-danger-ghost" id="detailDeleteBtn">Xóa</button>
+        <div class="footer-right">
+          <button type="button" class="btn-secondary" data-close="detailModal">Đóng</button>
+          <button type="button" class="btn-primary" id="detailEditBtn">Chỉnh sửa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header"><h2 class="modal-title">Tùy chỉnh</h2><button type="button" class="modal-close" data-close="settingsModal" aria-label="Đóng">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label" for="titleSettingInput">Tên hiển thị trên đầu trang</label><input type="text" id="titleSettingInput" class="form-input" placeholder="Ví dụ: Nhân sự Công ty ..." /></div>
+        <div class="divider"></div>
+        <div class="section-head"><div><h3 class="section-label">Các mục thông tin bổ sung (tùy chỉnh)</h3><p class="section-sub">19 mục nhân sự cơ bản đã có sẵn. Có thể thêm mục riêng như SĐT, Size áo, Số TK ngân hàng...</p></div></div>
+        <div id="fieldConfigList" class="field-list"></div>
+        <div class="add-field-box">
+          <div style="font-size: 14px; font-weight: 600;">+ Thêm mục thông tin mới</div>
+          <div class="add-field-grid">
+            <input type="text" id="newFieldLabel" class="form-input" placeholder="Tên mục (vd: Số điện thoại, Số TK...)" />
+            <select id="newFieldType" class="form-select"><option value="text">Chữ ngắn</option><option value="tel">Số điện thoại</option><option value="number">Số / Tiền</option><option value="date">Ngày tháng</option><option value="textarea">Ghi chú dài</option></select>
+          </div>
+          <div class="add-field-bottom">
+            <label class="toggle-card" style="font-size: 14px;"><input type="checkbox" id="newFieldShowOnCard" />Hiện ở ngoài thẻ chính</label>
+            <button type="button" class="btn-primary" style="height: 38px; padding: 0 18px; font-size: 14px;" id="addFieldBtn">Thêm mục</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="section-head"><div><h3 class="section-label">Xuất Excel &amp; sao lưu</h3><p class="section-sub" id="storageSummary">Dữ liệu được lưu ngay trên máy tính.</p></div></div>
+        <div class="backup-box">
+          <button type="button" class="btn-chip" id="openFolderBtn" style="display: none;">Mở thư mục dữ liệu</button>
+          <button type="button" class="btn-chip accent" id="updateBtn">Cập nhật</button>
+          <button type="button" class="btn-chip accent" id="exportCsvBtn">Xuất file Excel (.csv)</button>
+          <button type="button" class="btn-chip" id="exportBtn">Tải bản sao lưu (.json)</button>
+          <button type="button" class="btn-chip" id="importBtn">Khôi phục từ file</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+        </div>
+      </div>
+      <div class="modal-footer"><div></div><div class="footer-right"><button type="button" class="btn-primary" data-close="settingsModal">Xong</button></div></div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-dialog small">
+      <div class="modal-header"><h2 class="modal-title" id="confirmTitle">Xác nhận</h2></div>
+      <div class="modal-body" id="confirmMessage" style="font-size: 15px; color: var(--text-secondary);"></div>
+      <div class="modal-footer"><div class="footer-right"><button type="button" class="btn-secondary" id="confirmCancelBtn">Hủy</button><button type="button" class="btn-primary" id="confirmOkBtn" style="background: var(--danger);">Xóa</button></div></div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox"><img id="lightboxImg" src="" alt="Ảnh phóng to" /></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DB_NAME = 'ql_nhan_su_mom_v1';
+      const STORE_NAME = 'kv';
+      const STATE_KEY = 'app_state';
+      const LS_KEY = 'ql_nhan_su_mom_fallback_v1';
+      const TYPE_LABELS = { text: 'Chữ ngắn', tel: 'Số điện thoại', number: 'Số / Tiền', date: 'Ngày tháng', textarea: 'Ghi chú dài' };
+      const AVATAR_COLORS = [['#eff6ff','#1d4ed8'],['#f0fdf4','#15803d'],['#fef3c7','#b45309'],['#fdf2f8','#be185d'],['#f5f3ff','#6d28d9'],['#ecfeff','#0e7490'],['#fff7ed','#c2410c'],['#f1f5f9','#334155']];
+      const CORE_IDS = ['empCode','position','gender','birthDate','cccd','cccdIssueDate','cccdIssuePlace','permanentAddress','tempAddress','joinDate','contractType','contractDuration','contractStart','contractEnd','contractRenewal','note'];
+      const LEGACY_IDS = new Set(['role','birthday','address','startDate','salary']);
+
+      function defaultState() {
+        return { title: 'Quản lý nhân sự', viewMode: 'cards', customFields: [{ id: 'phone', label: 'Số điện thoại', type: 'tel', showOnCard: false }], profiles: [] };
+      }
+
+      let state = defaultState(), db = null, serverMode = false, serverInfo = null;
+      let activeProfileId = null, editingProfileId = null, draftPhoto = null, draftBhxh = [], toastTimer = null, confirmResolver = null;
+
+      const $ = (id) => document.getElementById(id);
+      const appTitleEl = $('appTitle'), profileCountEl = $('profileCount'), searchInput = $('searchInput'), searchClear = $('searchClear');
+      const viewCardsBtn = $('viewCardsBtn'), viewTableBtn = $('viewTableBtn'), profileGrid = $('profileGrid');
+      const tableContainer = $('tableContainer'), hrTableHead = $('hrTableHead'), hrTableBody = $('hrTableBody');
+      const emptyState = $('emptyState'), emptyTitle = $('emptyTitle'), emptyDesc = $('emptyDesc'), emptyActions = $('emptyActions');
+      const editModal = $('editModal'), editModalTitle = $('editModalTitle'), profileForm = $('profileForm');
+      const photoDropZone = $('photoDropZone'), photoPreview = $('photoPreview'), pickPhotoBtn = $('pickPhotoBtn'), removePhotoBtn = $('removePhotoBtn'), photoFileInput = $('photoFileInput');
+      const sttInput = $('sttInput'), nameInput = $('nameInput'), seniorityPreview = $('seniorityPreview'), contractEndHint = $('contractEndHint');
+      const bhxhBaseInput = $('bhxhBaseInput'), bhxhDateInput = $('bhxhDateInput'), bhxhIncList = $('bhxhIncList'), bhxhCurrentPreview = $('bhxhCurrentPreview');
+      const customWrap = $('customSchemaFieldsWrap'), extraContainer = $('extraFieldsContainer'), editDeleteBtn = $('editDeleteBtn');
+      const detailModal = $('detailModal'), detailBody = $('detailBody');
+      const settingsModal = $('settingsModal'), titleSettingInput = $('titleSettingInput'), fieldConfigList = $('fieldConfigList');
+      const newFieldLabel = $('newFieldLabel'), newFieldType = $('newFieldType'), newFieldShowOnCard = $('newFieldShowOnCard');
+      const storageSummary = $('storageSummary'), openFolderBtn = $('openFolderBtn'), importFileInput = $('importFileInput');
+      const confirmModal = $('confirmModal'), confirmTitle = $('confirmTitle'), confirmMessage = $('confirmMessage'), confirmOkBtn = $('confirmOkBtn');
+      const lightbox = $('lightbox'), lightboxImg = $('lightboxImg'), toastEl = $('toast');
+      const fInputs = {}; CORE_IDS.forEach((id) => { fInputs[id] = $('f_' + id); });
+
+      const uid = (p) => (p || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      const safePhoto = (s) => (typeof s === 'string' && (s.startsWith('data:image/') || /^\/api\/images\/[a-zA-Z0-9._-]+$/.test(s))) ? s : '';
+      const normVi = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
+
+      function initials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return '?';
+        return parts.length === 1 ? parts[0].slice(0,2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+      function avatarColor(seed) {
+        let h = 0; const s = String(seed || '');
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+        return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
+      }
+      function parseIso(iso) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+        if (!m) return null;
+        const d = new Date(+m[1], +m[2] - 1, +m[3]);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      function fmtDate(iso) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
+      }
+      function fmtTs(ts) {
+        const d = new Date(ts); if (isNaN(d.getTime())) return '';
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} lúc ${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+      function parseMoney(raw) {
+        const c = String(raw || '').replace(/[^\d-]/g, '');
+        return (!c || c === '-') ? NaN : Number(c);
+      }
+      const fmtMoney = (n) => Number.isFinite(n) ? Math.round(n).toLocaleString('vi-VN') + 'đ' : '';
+      const fmtMoneyInput = (r) => { const n = parseMoney(r); return Number.isFinite(n) ? Math.round(n).toLocaleString('vi-VN') : String(r || '').trim(); };
+
+      function calcSeniority(joinIso) {
+        const start = parseIso(joinIso); if (!start) return '';
+        const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (start > today) return `Chưa vào (${Math.round((start - today) / 86400000)} ngày nữa)`;
+        let y = today.getFullYear() - start.getFullYear(), m = today.getMonth() - start.getMonth(), d = today.getDate() - start.getDate();
+        if (d < 0) { m--; d += new Date(today.getFullYear(), today.getMonth(), 0).getDate(); }
+        if (m < 0) { y--; m += 12; }
+        const parts = [];
+        if (y > 0) parts.push(`${y} năm`);
+        if (m > 0) parts.push(`${m} tháng`);
+        if (d > 0 || !parts.length) parts.push(!parts.length && d === 0 ? 'Hôm nay (mới vào)' : `${d} ngày`);
+        return parts.join(' ');
+      }
+
+      function contractAlert(endIso) {
+        const end = parseIso(endIso); if (!end) return null;
+        const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diff = Math.round((end - today) / 86400000);
+        if (diff < 0) return { type: 'danger', text: `Hết hạn ${Math.abs(diff)} ngày` };
+        if (diff === 0) return { type: 'danger', text: 'Hết hạn hôm nay' };
+        if (diff <= 30) return { type: 'warning', text: `Còn ${diff} ngày hết HĐ` };
+        return null;
+      }
+
+      function suggestEndDate(startIso, dur) {
+        const s = parseIso(startIso); if (!s || !dur) return '';
+        const m = /^(\d+)\s*(thang|nam|ngay)/.exec(normVi(dur)); if (!m) return '';
+        const e = new Date(s.getFullYear(), s.getMonth(), s.getDate()), n = +m[1];
+        if (m[2] === 'nam') { e.setFullYear(e.getFullYear() + n); e.setDate(e.getDate() - 1); }
+        else if (m[2] === 'thang') { e.setMonth(e.getMonth() + n); e.setDate(e.getDate() - 1); }
+        else e.setDate(e.getDate() + n - 1);
+        const p = (x) => String(x).padStart(2, '0');
+        return `${e.getFullYear()}-${p(e.getMonth()+1)}-${p(e.getDate())}`;
+      }
+
+      function calcBhxh(bhxh) {
+        const baseRaw = String((bhxh && bhxh.baseAmount) || '').trim();
+        const baseDate = String((bhxh && bhxh.baseDate) || '').trim();
+        const baseNum = parseMoney(baseRaw);
+        const list = Array.isArray(bhxh && bhxh.increases) ? [...bhxh.increases] : [];
+        list.sort((a,b) => (a.date && b.date) ? a.date.localeCompare(b.date) : (a.date ? -1 : (b.date ? 1 : 0)));
+        let run = Number.isFinite(baseNum) ? baseNum : NaN;
+        const rows = list.map((inc) => {
+          const iA = parseMoney(inc.increaseAmount), nA = parseMoney(inc.newAmount);
+          let delta = NaN, total = NaN;
+          if (Number.isFinite(nA)) { total = nA; delta = Number.isFinite(run) ? nA - run : iA; run = nA; }
+          else if (Number.isFinite(iA)) { delta = iA; if (Number.isFinite(run)) { total = run + iA; run = total; } }
+          return { date: inc.date || '', note: inc.note || '', delta, total, rawInc: inc.increaseAmount || '', rawNew: inc.newAmount || '' };
+        });
+        return {
+          baseText: Number.isFinite(baseNum) ? fmtMoney(baseNum) : baseRaw,
+          baseDate,
+          currentText: Number.isFinite(run) ? fmtMoney(run) : (baseRaw || (rows.length ? rows[rows.length-1].rawNew : '')),
+          rows
+        };
+      }
+
+      const fmtVal = (f, raw) => {
+        if (raw == null || String(raw).trim() === '') return '';
+        const v = String(raw).trim();
+        if (f.type === 'date') return fmtDate(v);
+        if (f.type === 'number' && /^-?\d+(\.\d+)?$/.test(v)) return Number(v).toLocaleString('vi-VN');
+        return v;
+      };
+
+      function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400); }
+      function openModal(el) { el.classList.add('open'); document.body.style.overflow = 'hidden'; }
+      function closeModal(el) { el.classList.remove('open'); if (!document.querySelector('.modal-backdrop.open')) document.body.style.overflow = ''; }
+      function askConfirm(title, msg, okText) {
+        confirmTitle.textContent = title; confirmMessage.textContent = msg; confirmOkBtn.textContent = okText || 'Xóa'; openModal(confirmModal);
+        return new Promise((res) => { confirmResolver = res; });
+      }
+      $('confirmCancelBtn').addEventListener('click', () => { closeModal(confirmModal); if (confirmResolver) confirmResolver(false); confirmResolver = null; });
+      confirmOkBtn.addEventListener('click', () => { closeModal(confirmModal); if (confirmResolver) confirmResolver(true); confirmResolver = null; });
+
+      function sanitize(raw) {
+        const base = defaultState(); if (!raw || typeof raw !== 'object') return base;
+        let cfs = Array.isArray(raw.customFields) ? raw.customFields : (Array.isArray(raw.fields) ? raw.fields.filter((f) => f && !CORE_IDS.includes(f.id) && !LEGACY_IDS.has(f.id)) : base.customFields);
+        cfs = cfs.filter((f) => f && f.id && f.label).map((f) => ({ id: f.id, label: f.label.trim() || 'Mục mới', type: TYPE_LABELS[f.type] ? f.type : 'text', showOnCard: Boolean(f.showOnCard) }));
+        const profiles = (Array.isArray(raw.profiles) ? raw.profiles : []).filter((p) => p && p.id && p.name).map((p) => {
+          const v = p.values && typeof p.values === 'object' ? { ...p.values } : {};
+          if (!v.joinDate && v.startDate) v.joinDate = v.startDate;
+          if (!v.permanentAddress && v.address) v.permanentAddress = v.address;
+          if (!v.position && v.role) v.position = v.role;
+          const rb = p.bhxh && typeof p.bhxh === 'object' ? p.bhxh : {};
+          return {
+            id: p.id, name: p.name.trim(), photo: safePhoto(p.photo) || null, values: v,
+            bhxh: { baseAmount: String(rb.baseAmount || '').trim(), baseDate: String(rb.baseDate || '').trim(), increases: (Array.isArray(rb.increases) ? rb.increases : []).map((i) => ({ id: i.id || uid('inc'), date: String(i.date || '').trim(), increaseAmount: String(i.increaseAmount || '').trim(), newAmount: String(i.newAmount || '').trim(), note: String(i.note || '').trim() })).filter((i) => i.date || i.increaseAmount || i.newAmount || i.note) },
+            extras: (Array.isArray(p.extras) ? p.extras : []).map((x) => ({ label: String((x && x.label) || '').trim(), value: String((x && x.value) || '').trim() })).filter((x) => x.label || x.value),
+            createdAt: Number(p.createdAt) || Date.now(), updatedAt: Number(p.updatedAt) || Date.now()
+          };
+        });
+        return { title: (raw.title && String(raw.title).trim()) || base.title, viewMode: raw.viewMode === 'table' ? 'table' : 'cards', customFields: cfs, profiles };
+      }
+
+      function openDb() {
+        return new Promise((res, rej) => {
+          if (!window.indexedDB) return rej(new Error('No IDB'));
+          const req = window.indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => { if (!e.target.result.objectStoreNames.contains(STORE_NAME)) e.target.result.createObjectStore(STORE_NAME); };
+          req.onsuccess = (e) => res(e.target.result); req.onerror = () => rej(req.error);
+        });
+      }
+
+      async function loadState() {
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          try {
+            const r = await fetch('/api/info', { cache: 'no-store' });
+            if (r.ok) { const info = await r.json(); if (info && info.storageDir) { serverMode = true; serverInfo = info; } }
+          } catch (e) {}
+        }
+        if (serverMode) {
+          try {
+            const r = await fetch('/api/state', { cache: 'no-store' });
+            if (r.ok) { const d = await r.json(); if (d && Object.keys(d).length) state = sanitize(d); }
+          } catch (e) { toast('Không đọc được dữ liệu từ thư mục máy tính'); }
+          return;
+        }
+        try {
+          db = await openDb();
+          const saved = await new Promise((res, rej) => { const tx = db.transaction(STORE_NAME,'readonly'); const req = tx.objectStore(STORE_NAME).get(STATE_KEY); req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+          if (saved) { state = sanitize(saved); return; }
+        } catch (e) { db = null; }
+        try { const fb = localStorage.getItem(LS_KEY); if (fb) state = sanitize(JSON.parse(fb)); } catch (e) {}
+      }
+
+      async function saveState() {
+        if (serverMode) {
+          try {
+            const r = await fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(state) });
+            if (!r.ok) { toast('Lưu dữ liệu thất bại!'); return false; }
+            const j = await r.json();
+            if (j && j.state) state = sanitize(j.state);
+            return true;
+          } catch (e) { toast('Không kết nối được bộ lưu trữ của app!'); return false; }
+        }
+        if (db) {
+          try {
+            await new Promise((res, rej) => { const tx = db.transaction(STORE_NAME,'readwrite'); tx.objectStore(STORE_NAME).put(state, STATE_KEY); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+            return true;
+          } catch (e) {}
+        }
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state)); return true; }
+        catch (e) { toast('Bộ nhớ trình duyệt bị đầy! Hãy cài đặt bằng CaiDat_QuanLyNhanSu.exe'); return false; }
+      }
+
+      function processImage(file) {
+        return new Promise((res, rej) => {
+          if (!file || !file.type.startsWith('image/')) return rej(new Error('Vui lòng chọn file ảnh.'));
+          const fr = new FileReader();
+          fr.onerror = () => rej(new Error('Không đọc được ảnh.'));
+          fr.onload = () => {
+            const img = new Image();
+            img.onerror = () => rej(new Error('Ảnh không hợp lệ.'));
+            img.onload = () => {
+              const max = serverMode ? 1024 : 512;
+              let w = img.width, h = img.height;
+              if (w > max || h > max) { if (w >= h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+              const c = document.createElement('canvas'); c.width = w; c.height = h;
+              const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+              res(c.toDataURL('image/jpeg', 0.85));
+            };
+            img.src = fr.result;
+          };
+          fr.readAsDataURL(file);
+        });
+      }
+
+      function matches(p, stt, q) {
+        if (!q) return true;
+        if (String(stt) === q || normVi(p.name).includes(q)) return true;
+        const v = p.values || {};
+        for (const id of CORE_IDS) { if (v[id] && (normVi(v[id]).includes(q) || (/date|start|end|renewal/i.test(id) && normVi(fmtDate(v[id])).includes(q)))) return true; }
+        if (v.joinDate && normVi(calcSeniority(v.joinDate)).includes(q)) return true;
+        const b = calcBhxh(p.bhxh);
+        if (normVi(b.baseText).includes(q) || normVi(b.currentText).includes(q)) return true;
+        for (const r of b.rows) if (normVi(r.note).includes(q) || normVi(fmtDate(r.date)).includes(q)) return true;
+        for (const f of state.customFields) if (v[f.id] && normVi(v[f.id]).includes(q)) return true;
+        for (const x of (p.extras || [])) if (normVi(x.label).includes(q) || normVi(x.value).includes(q)) return true;
+        return false;
+      }
+
+      function renderApp() {
+        document.title = state.title; appTitleEl.textContent = state.title;
+        viewCardsBtn.classList.toggle('active', state.viewMode === 'cards');
+        viewTableBtn.classList.toggle('active', state.viewMode === 'table');
+        const qRaw = searchInput.value.trim(), q = normVi(qRaw);
+        searchClear.classList.toggle('visible', qRaw.length > 0);
+        const filtered = state.profiles.map((p, i) => ({ p, stt: i + 1 })).filter(({ p, stt }) => matches(p, stt, q));
+        profileCountEl.textContent = state.profiles.length ? (q ? `${filtered.length} / ${state.profiles.length} người` : `${state.profiles.length} người`) : '';
+
+        if (!filtered.length) {
+          profileGrid.style.display = 'none'; tableContainer.style.display = 'none'; emptyState.style.display = 'flex';
+          emptyTitle.textContent = state.profiles.length ? 'Không tìm thấy kết quả' : 'Chưa có hồ sơ nào';
+          emptyDesc.textContent = state.profiles.length ? `Không có hồ sơ nào khớp với "${qRaw}".` : 'Bấm nút dấu + ở góc dưới bên phải để thêm người đầu tiên.';
+          emptyActions.style.display = state.profiles.length ? 'none' : 'flex';
+          return;
+        }
+        emptyState.style.display = 'none';
+        if (state.viewMode === 'table') { profileGrid.style.display = 'none'; tableContainer.style.display = 'block'; renderTable(filtered); }
+        else { tableContainer.style.display = 'none'; profileGrid.style.display = 'grid'; renderCards(filtered); }
+      }
+
+      function renderCards(list) {
+        const extraCard = state.customFields.filter((f) => f.showOnCard).slice(0, 1);
+        profileGrid.innerHTML = list.map(({ p, stt }) => {
+          const v = p.values || {}, photo = safePhoto(p.photo), [bg, fg] = avatarColor(p.name);
+          const media = photo ? `<img class="card-photo" src="${photo}" alt="${esc(p.name)}" loading="lazy" />` : `<div class="card-initials" style="background:${bg};color:${fg};">${esc(initials(p.name))}</div>`;
+          const sen = calcSeniority(v.joinDate), alert = contractAlert(v.contractEnd);
+          const sttTxt = v.empCode ? `${stt} · ${v.empCode}` : `${stt}`;
+          const l1 = v.position || v.contractType || (v.cccd ? `CCCD: ${v.cccd}` : '');
+          const l2 = sen ? `Thâm niên: ${sen}` : (v.gender ? `Giới tính: ${v.gender}` : '');
+          const lc = extraCard.map((f) => fmtVal(f, v[f.id])).filter(Boolean)[0] || '';
+          return `<button type="button" class="profile-card" data-pid="${esc(p.id)}"><div class="card-photo-wrap"><span class="card-stt">${esc(sttTxt)}</span>${media}</div><div class="card-body"><div class="card-name">${esc(p.name || 'Chưa đặt tên')}</div>${l1 ? `<div class="card-meta">${esc(l1)}</div>` : ''}${l2 ? `<div class="card-meta subtle">${esc(l2)}</div>` : ''}${lc ? `<div class="card-meta subtle">${esc(lc)}</div>` : ''}${alert ? `<span class="badge badge-${alert.type}" style="margin-top:4px;">${esc(alert.text)}</span>` : ''}</div></button>`;
+        }).join('');
+      }
+
+      function renderTable(list) {
+        const cols = ['STT','Họ và tên','Mã nhân viên','Giới tính','Chức danh','Số CCCD','Ngày cấp','Nơi cấp','Địa chỉ nơi thường trú','Địa chỉ tạm trú','Ngày vào Công ty','Thâm niên làm việc','Mức lương đóng BHXH','Loại HĐLĐ','Thời hạn HĐ','Thời gian HĐ từ','Thời gian kết thúc HĐ','Ngày tái ký HĐLĐ','Ghi chú',...state.customFields.map((f) => f.label)];
+        hrTableHead.innerHTML = `<tr>${cols.map((c, i) => `<th class="${i===0?'col-sticky-stt':(i===1?'col-sticky-name':'')}">${esc(c)}</th>`).join('')}</tr>`;
+        const td = (val, cls) => { const s = String(val || '').trim(); return s ? `<td class="${cls || ''}">${esc(s)}</td>` : `<td class="cell-muted">—</td>`; };
+        hrTableBody.innerHTML = list.map(({ p, stt }) => {
+          const v = p.values || {}, photo = safePhoto(p.photo), [bg, fg] = avatarColor(p.name);
+          const av = photo ? `<img class="table-avatar" src="${photo}" alt="" />` : `<div class="table-avatar" style="background:${bg};color:${fg};">${esc(initials(p.name))}</div>`;
+          const b = calcBhxh(p.bhxh), alert = contractAlert(v.contractEnd);
+          let bHtml = `<td class="cell-muted">—</td>`;
+          if (b.currentText || b.baseText || b.rows.length) {
+            const inc = b.rows.map((r) => `<div>• ${esc([r.date ? fmtDate(r.date) : '', Number.isFinite(r.delta) ? `${r.delta>=0?'+':''}${fmtMoney(r.delta)}` : (r.rawInc ? `+${r.rawInc}` : ''), Number.isFinite(r.total) ? `→ ${fmtMoney(r.total)}` : '', r.note ? `(${r.note})` : ''].filter(Boolean).join(' '))}</div>`).join('');
+            bHtml = `<td class="table-bhxh-cell"><div class="table-bhxh-main">${esc(b.currentText || b.baseText)}</div>${b.rows.length && b.baseText ? `<div style="font-size:11.5px;color:var(--text-muted);">Gốc: ${esc(b.baseText)}${b.baseDate ? ` (${fmtDate(b.baseDate)})` : ''}</div>` : ''}${inc ? `<div class="table-bhxh-inc">${inc}</div>` : ''}</td>`;
+          }
+          const endTd = v.contractEnd ? `<td>${esc(fmtDate(v.contractEnd))}${alert ? `<div style="margin-top:3px;"><span class="badge badge-${alert.type}">${esc(alert.text)}</span></div>` : ''}</td>` : `<td class="cell-muted">—</td>`;
+          return `<tr data-pid="${esc(p.id)}"><td class="col-sticky-stt">${stt}</td><td class="col-sticky-name"><div class="table-person">${av}<span class="table-name-text">${esc(p.name)}</span></div></td>${td(v.empCode)}${td(v.gender)}${td(v.position)}${td(v.cccd)}${td(fmtDate(v.cccdIssueDate))}${td(v.cccdIssuePlace)}${td(v.permanentAddress)}${td(v.tempAddress)}${td(fmtDate(v.joinDate))}${td(calcSeniority(v.joinDate))}${bHtml}${td(v.contractType)}${td(v.contractDuration)}${td(fmtDate(v.contractStart))}${endTd}${td(fmtDate(v.contractRenewal))}${td(v.note,'cell-note')}${state.customFields.map((f) => td(fmtVal(f, v[f.id]))).join('')}</tr>`;
+        }).join('');
+      }
+
+      function renderPhotoPrev() {
+        const s = safePhoto(draftPhoto);
+        if (s) { photoPreview.innerHTML = `<img src="${s}" alt="Ảnh đại diện" />`; removePhotoBtn.style.display = 'inline-flex'; pickPhotoBtn.textContent = 'Đổi ảnh'; }
+        else { photoPreview.innerHTML = `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>`; removePhotoBtn.style.display = 'none'; pickPhotoBtn.textContent = 'Chọn ảnh'; }
+      }
+
+      function updateBhxhPreview() {
+        bhxhCurrentPreview.textContent = calcBhxh({ baseAmount: bhxhBaseInput.value, baseDate: bhxhDateInput.value, increases: draftBhxh }).currentText || '—';
+      }
+      function renderBhxhRows() {
+        if (!draftBhxh.length) { bhxhIncList.innerHTML = `<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:6px 0;">Chưa có lần tăng lương đóng BHXH nào.</div>`; updateBhxhPreview(); return; }
+        bhxhIncList.innerHTML = draftBhxh.map((inc, idx) => `<div class="bhxh-inc-row" data-idx="${idx}"><div class="bhxh-inc-grid"><div><label class="mini-label">Ngày tăng</label><input type="date" class="form-input inc-date" value="${esc(inc.date)}" /></div><div><label class="mini-label">Mức tăng (+)</label><input type="text" class="form-input inc-amt" inputmode="numeric" placeholder="Vd: 500.000" value="${esc(inc.increaseAmount)}" /></div><div><label class="mini-label">Lương mới</label><input type="text" class="form-input inc-new" inputmode="numeric" placeholder="Tự tính / nhập" value="${esc(inc.newAmount)}" /></div><button type="button" class="btn-icon-sm danger inc-del" title="Xóa" style="margin-bottom:2px;">✕</button></div><input type="text" class="form-input inc-note" placeholder="Ghi chú lần tăng (vd: Tăng định kỳ 2026)" value="${esc(inc.note)}" /></div>`).join('');
+        bhxhIncList.querySelectorAll('.bhxh-inc-row').forEach((row) => {
+          const idx = +row.dataset.idx, inc = draftBhxh[idx];
+          row.querySelector('.inc-date').addEventListener('input', (e) => { inc.date = e.target.value; updateBhxhPreview(); });
+          const amtEl = row.querySelector('.inc-amt'), newEl = row.querySelector('.inc-new');
+          amtEl.addEventListener('input', (e) => { inc.increaseAmount = e.target.value; updateBhxhPreview(); });
+          amtEl.addEventListener('blur', () => { if (inc.increaseAmount.trim()) amtEl.value = inc.increaseAmount = fmtMoneyInput(inc.increaseAmount); updateBhxhPreview(); });
+          newEl.addEventListener('input', (e) => { inc.newAmount = e.target.value; updateBhxhPreview(); });
+          newEl.addEventListener('blur', () => { if (inc.newAmount.trim()) newEl.value = inc.newAmount = fmtMoneyInput(inc.newAmount); updateBhxhPreview(); });
+          row.querySelector('.inc-note').addEventListener('input', (e) => { inc.note = e.target.value; });
+          row.querySelector('.inc-del').addEventListener('click', () => { draftBhxh.splice(idx, 1); renderBhxhRows(); });
+        });
+        updateBhxhPreview();
+      }
+
+      function updateHints() {
+        seniorityPreview.value = calcSeniority(fInputs.joinDate.value);
+        const sug = suggestEndDate(fInputs.contractStart.value, fInputs.contractDuration.value);
+        if (sug && fInputs.contractEnd.value !== sug) {
+          contractEndHint.innerHTML = `<span>Gợi ý theo thời hạn: <strong>${fmtDate(sug)}</strong></span> <button type="button" class="mini-action call" id="applyEndBtn">Dùng ngày này</button>`;
+          $('applyEndBtn').addEventListener('click', () => { fInputs.contractEnd.value = sug; updateHints(); });
+        } else {
+          const a = contractAlert(fInputs.contractEnd.value);
+          contractEndHint.innerHTML = a ? `<span class="badge badge-${a.type}">${esc(a.text)}</span>` : '';
+        }
+      }
+
+      function addExtraRow(lbl, val) {
+        const r = document.createElement('div'); r.className = 'extra-row';
+        r.innerHTML = `<input type="text" class="form-input extra-label" placeholder="Tên mục" value="${esc(lbl || '')}" /><input type="text" class="form-input extra-value" placeholder="Nội dung" value="${esc(val || '')}" /><button type="button" class="btn-icon-sm danger">✕</button>`;
+        r.querySelector('button').addEventListener('click', () => r.remove());
+        extraContainer.appendChild(r);
+      }
+
+      function openEdit(pid) {
+        editingProfileId = pid || null;
+        const idx = pid ? state.profiles.findIndex((x) => x.id === pid) : -1;
+        const ex = idx !== -1 ? state.profiles[idx] : null;
+        editModalTitle.textContent = ex ? 'Chỉnh sửa hồ sơ' : 'Thêm hồ sơ mới';
+        editDeleteBtn.style.display = ex ? 'inline-flex' : 'none';
+        sttInput.value = ex ? idx + 1 : state.profiles.length + 1;
+        draftPhoto = ex ? ex.photo : null; renderPhotoPrev();
+        nameInput.value = ex ? ex.name : '';
+        const v = (ex && ex.values) || {};
+        CORE_IDS.forEach((id) => { fInputs[id].value = v[id] || ''; });
+        const b = (ex && ex.bhxh) || {};
+        bhxhBaseInput.value = b.baseAmount || ''; bhxhDateInput.value = b.baseDate || '';
+        draftBhxh = Array.isArray(b.increases) ? b.increases.map((x) => ({ ...x })) : [];
+        renderBhxhRows(); updateHints();
+        customWrap.innerHTML = state.customFields.length ? `<div class="form-section-title">Thông tin bổ sung (tùy chỉnh)</div>${state.customFields.map((f) => `<div class="form-group"><label class="form-label" for="cf_${esc(f.id)}">${esc(f.label)}</label>${f.type==='textarea' ? `<textarea id="cf_${esc(f.id)}" data-cf="${esc(f.id)}" class="form-textarea">${esc(v[f.id]||'')}</textarea>` : `<input type="${['tel','number','date'].includes(f.type)?f.type:'text'}" ${f.type==='number'?'step="any"':''} id="cf_${esc(f.id)}" data-cf="${esc(f.id)}" class="form-input" value="${esc(v[f.id]||'')}" />`}</div>`).join('')}` : '';
+        $('phoneSlot').innerHTML = '';
+        const tel = customWrap.querySelector('input[type="tel"]');
+        if (tel) $('phoneSlot').appendChild(tel.closest('.form-group'));
+        if (!customWrap.querySelector('[data-cf]')) customWrap.innerHTML = '';
+        extraContainer.innerHTML = ''; (ex && ex.extras || []).forEach((x) => addExtraRow(x.label, x.value));
+        openModal(editModal); setTimeout(() => nameInput.focus(), 50);
+      }
+
+      function openDetail(pid) {
+        const idx = state.profiles.findIndex((x) => x.id === pid); if (idx === -1) return;
+        const p = state.profiles[idx], v = p.values || {}, stt = idx + 1; activeProfileId = p.id;
+        const photo = safePhoto(p.photo), [bg, fg] = avatarColor(p.name);
+        const sen = calcSeniority(v.joinDate), b = calcBhxh(p.bhxh), alert = contractAlert(v.contractEnd);
+        const row = (l, val, o) => {
+          const s = String(val || '').trim(); o = o || {};
+          const acts = [];
+          if (o.copy && s) acts.push(`<button type="button" class="mini-action" data-copy="${esc(s)}">Chép</button>`);
+          if (o.tel && s) acts.push(`<a class="mini-action call" href="tel:${esc(s.replace(/[^\d+]/g,''))}">Gọi</a>`);
+          return `<div class="detail-item"><div class="detail-item-head"><div class="detail-label">${esc(l)}</div>${acts.length?`<div class="detail-actions-inline">${acts.join('')}</div>`:''}</div><div class="detail-value ${s?'':'empty'}">${s?esc(s):'Chưa nhập'}${o.badge?' '+o.badge:''}</div></div>`;
+        };
+        const bHist = b.rows.length ? `<div class="detail-bhxh-history">${b.rows.map((r) => `<div class="detail-bhxh-item"><span>${esc([r.date?fmtDate(r.date):'', r.note].filter(Boolean).join(' — ') || 'Lần tăng lương')}</span><span class="detail-bhxh-amt">${esc([Number.isFinite(r.delta)?`${r.delta>=0?'+':''}${fmtMoney(r.delta)}`:(r.rawInc?`+${r.rawInc}`:''), Number.isFinite(r.total)?`→ ${fmtMoney(r.total)}`:(r.rawNew?`→ ${r.rawNew}`:'')].filter(Boolean).join(' '))}</span></div>`).join('')}</div>` : `<div style="font-size:13.5px;color:var(--text-muted);margin-top:4px;">Chưa ghi nhận lần tăng lương đóng BHXH nào.</div>`;
+        const pf = state.customFields.find((f) => f.type === 'tel');
+        const cItems = state.customFields.filter((f) => f !== pf && String(v[f.id]||'').trim()).map((f) => row(f.label, fmtVal(f, v[f.id]), { tel: f.type==='tel', copy: f.type==='tel' })).join('');
+        const xItems = (p.extras||[]).filter((x) => x.label || x.value).map((x) => row(x.label || 'Thông tin thêm', x.value)).join('');
+        detailBody.innerHTML = `
+          <div class="detail-hero">
+            ${photo ? `<button type="button" class="detail-photo-btn" id="detailPhotoBtn"><img src="${photo}" alt="${esc(p.name)}" /></button>` : `<div class="detail-photo-btn no-photo"><div class="card-initials" style="background:${bg};color:${fg};font-size:34px;">${esc(initials(p.name))}</div></div>`}
+            <div class="detail-hero-info">
+              <div class="detail-hero-tags"><span class="badge badge-accent">STT: ${stt}</span>${v.empCode?`<span class="badge" style="background:#f1f5f9;">${esc(v.empCode)}</span>`:''}${v.gender?`<span class="badge" style="background:var(--surface-soft);color:var(--text-secondary);">${esc(v.gender)}</span>`:''}${alert?`<span class="badge badge-${alert.type}">${esc(alert.text)}</span>`:''}</div>
+              <h3 class="detail-name">${esc(p.name)}</h3>
+              ${v.position?`<div style="font-size:15px;font-weight:600;color:var(--text-secondary);">${esc(v.position)}</div>`:''}
+              ${sen?`<div style="font-size:14px;color:var(--text-muted);">Thâm niên: <strong style="color:var(--text-secondary);">${esc(sen)}</strong></div>`:''}
+            </div>
+          </div>
+          <div class="detail-section"><h4 class="detail-section-title">Thông tin cá nhân</h4><div class="detail-list">${row('Mã nhân viên',v.empCode,{copy:true})}${row('Chức danh',v.position)}${row('Giới tính',v.gender)}${row('Ngày sinh',fmtDate(v.birthDate))}${pf?row(pf.label,v[pf.id],{copy:true,tel:true}):''}</div></div>
+          <div class="detail-section"><h4 class="detail-section-title">Giấy tờ CCCD &amp; Địa chỉ</h4><div class="detail-list">${row('Số CCCD',v.cccd,{copy:true})}${row('Ngày cấp',fmtDate(v.cccdIssueDate))}${row('Nơi cấp',v.cccdIssuePlace)}${row('Địa chỉ nơi thường trú',v.permanentAddress)}${row('Địa chỉ tạm trú',v.tempAddress)}</div></div>
+          <div class="detail-section"><h4 class="detail-section-title">Công việc &amp; Thâm niên</h4><div class="detail-list">${row('Ngày vào Công ty',fmtDate(v.joinDate))}${row('Thâm niên làm việc',sen)}</div></div>
+          <div class="detail-section"><h4 class="detail-section-title">Mức lương đóng BHXH</h4><div class="detail-list"><div class="detail-item"><div class="detail-label">Mức lương đóng BHXH hiện tại</div><div class="detail-value ${b.currentText?'':'empty'}" style="font-weight:${b.currentText?'700':'400'};color:${b.currentText?'var(--accent)':''};">${esc(b.currentText || 'Chưa nhập')}</div>${b.baseText && b.rows.length ? `<div style="font-size:13px;color:var(--text-muted);">Mức ban đầu: ${esc(b.baseText)}${b.baseDate?` (từ ${fmtDate(b.baseDate)})`:''}</div>` : (b.baseDate?`<div style="font-size:13px;color:var(--text-muted);">Bắt đầu đóng: ${fmtDate(b.baseDate)}</div>`:'')}</div><div class="detail-item"><div class="detail-label">Mức tăng lương đóng BHXH</div>${bHist}</div></div></div>
+          <div class="detail-section"><h4 class="detail-section-title">Hợp đồng lao động (HĐLĐ)</h4><div class="detail-list">${row('Loại HĐLĐ',v.contractType)}${row('Thời hạn HĐ',v.contractDuration)}${row('Thời gian HĐ từ',fmtDate(v.contractStart))}${row('Thời gian kết thúc HĐ',fmtDate(v.contractEnd),{badge:alert?`<span class="badge badge-${alert.type}">${esc(alert.text)}</span>`:''})}${row('Ngày tái ký HĐLĐ',fmtDate(v.contractRenewal))}</div></div>
+          <div class="detail-section"><h4 class="detail-section-title">Ghi chú</h4><div class="detail-list">${row('Ghi chú',v.note)}</div></div>
+          ${(cItems||xItems)?`<div class="detail-section"><h4 class="detail-section-title">Thông tin bổ sung</h4><div class="detail-list">${cItems}${xItems}</div></div>`:''}
+          <div class="detail-timestamp">Cập nhật lần cuối: ${esc(fmtTs(p.updatedAt || p.createdAt))}</div>`;
+        const pb = $('detailPhotoBtn'); if (pb && photo) pb.addEventListener('click', () => { lightboxImg.src = photo; lightbox.classList.add('open'); });
+        detailBody.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => { try { await navigator.clipboard.writeText(btn.dataset.copy); toast('Đã sao chép: ' + btn.dataset.copy); } catch (e) { toast('Không sao chép tự động được'); } }));
+        openModal(detailModal);
+      }
+
+      function renderSettings() {
+        titleSettingInput.value = state.title;
+        if (serverMode && serverInfo && serverInfo.storageDir) {
+          storageSummary.textContent = `Đang lưu ${state.profiles.length} hồ sơ trực tiếp tại: ${serverInfo.storageDir}`;
+          openFolderBtn.style.display = 'inline-flex';
+        } else {
+          storageSummary.textContent = `Đang lưu ${state.profiles.length} hồ sơ trong trình duyệt.`;
+          openFolderBtn.style.display = 'none';
+        }
+        if (!state.customFields.length) { fieldConfigList.innerHTML = `<div style="font-size:13.5px;color:var(--text-muted);text-align:center;padding:12px;background:var(--surface-soft);border-radius:10px;">Chưa có mục bổ sung nào.</div>`; return; }
+        fieldConfigList.innerHTML = state.customFields.map((f, i) => `<div class="field-row" data-i="${i}"><div class="field-row-main"><input type="text" class="field-name-input" value="${esc(f.label)}" /><div class="field-row-meta"><span class="field-type-badge">${esc(TYPE_LABELS[f.type])}</span><label class="toggle-card"><input type="checkbox" class="tg" ${f.showOnCard?'checked':''} />Hiện ở ngoài thẻ</label></div></div><div class="field-row-controls"><button type="button" class="btn-icon-sm up" ${i===0?'disabled':''}>↑</button><button type="button" class="btn-icon-sm dn" ${i===state.customFields.length-1?'disabled':''}>↓</button><button type="button" class="btn-icon-sm danger del">✕</button></div></div>`).join('');
+        fieldConfigList.querySelectorAll('.field-row').forEach((row) => {
+          const i = +row.dataset.i, f = state.customFields[i];
+          row.querySelector('.field-name-input').addEventListener('change', async (e) => { const n = e.target.value.trim(); if (!n) { e.target.value = f.label; return; } f.label = n; await saveState(); renderApp(); toast('Đã đổi tên mục'); });
+          row.querySelector('.tg').addEventListener('change', async (e) => { f.showOnCard = e.target.checked; await saveState(); renderApp(); });
+          row.querySelector('.up').addEventListener('click', async () => { if (i > 0) { [state.customFields[i-1], state.customFields[i]] = [state.customFields[i], state.customFields[i-1]]; await saveState(); renderSettings(); renderApp(); } });
+          row.querySelector('.dn').addEventListener('click', async () => { if (i < state.customFields.length-1) { [state.customFields[i+1], state.customFields[i]] = [state.customFields[i], state.customFields[i+1]]; await saveState(); renderSettings(); renderApp(); } });
+          row.querySelector('.del').addEventListener('click', async () => { if (await askConfirm('Xóa mục bổ sung?', `Xóa mục "${f.label}"?`, 'Xóa mục')) { state.customFields.splice(i,1); await saveState(); renderSettings(); renderApp(); toast('Đã xóa mục'); } });
+        });
+      }
+
+      function exportCsv() {
+        if (!state.profiles.length) return toast('Chưa có hồ sơ nào để xuất file');
+        const cEsc = (val, txt) => { const s = String(val == null ? '' : val); return (txt && s) ? `"=""${s.replace(/"/g,'""')}"""` : `"${s.replace(/"/g,'""')}"`; };
+        const hdr = ['STT','Họ và tên','Mã nhân viên','Giới tính','Chức danh','Số CCCD','Ngày cấp','Nơi cấp','Địa chỉ nơi thường trú','Địa chỉ tạm trú','Ngày vào Công ty','Thâm niên làm việc','Mức lương đóng BHXH','Loại HĐLĐ','Thời hạn HĐ','Thời gian HĐ từ','Thời gian kết thúc HĐ','Ngày tái ký HĐLĐ','Ghi chú',...state.customFields.map((f) => f.label)];
+        const rows = state.profiles.map((p, i) => {
+          const v = p.values || {}, b = calcBhxh(p.bhxh), bLines = [];
+          if (b.currentText) bLines.push(`Hiện tại: ${b.currentText}`);
+          if (b.baseText && b.rows.length) bLines.push(`Gốc: ${b.baseText}${b.baseDate?' ('+fmtDate(b.baseDate)+')':''}`);
+          b.rows.forEach((r) => bLines.push('Tăng: ' + [r.date?fmtDate(r.date):'', Number.isFinite(r.delta)?`${r.delta>=0?'+':''}${fmtMoney(r.delta)}`:(r.rawInc?`+${r.rawInc}`:''), Number.isFinite(r.total)?`-> ${fmtMoney(r.total)}`:'', r.note?`(${r.note})`:''].filter(Boolean).join(' ')));
+          return [cEsc(i+1),cEsc(p.name),cEsc(v.empCode),cEsc(v.gender),cEsc(v.position),cEsc(v.cccd,true),cEsc(fmtDate(v.cccdIssueDate)),cEsc(v.cccdIssuePlace),cEsc(v.permanentAddress),cEsc(v.tempAddress),cEsc(fmtDate(v.joinDate)),cEsc(calcSeniority(v.joinDate)),cEsc(bLines.join('\n')),cEsc(v.contractType),cEsc(v.contractDuration),cEsc(fmtDate(v.contractStart)),cEsc(fmtDate(v.contractEnd)),cEsc(fmtDate(v.contractRenewal)),cEsc(v.note),...state.customFields.map((f)=>cEsc(fmtVal(f,v[f.id]),f.type==='tel'))].join(',');
+        });
+        const blob = new Blob(['\uFEFF' + [hdr.map((h)=>cEsc(h)).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = `danh-sach-nhan-su-${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(u);
+        toast('Đã xuất file Excel (.csv)');
+      }
+
+      const sampleAv = (init, bg, fg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="${bg}"/><circle cx="120" cy="96" r="40" fill="${fg}" opacity="0.22"/><path d="M52 214c10-44 40-66 68-66s58 22 68 66" fill="${fg}" opacity="0.22"/><text x="120" y="138" text-anchor="middle" font-family="Segoe UI,Arial" font-size="64" font-weight="700" fill="${fg}">${init}</text></svg>`);
+      const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); const p = (x) => String(x).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+
+      async function loadDemo() {
+        const now = Date.now();
+        state.profiles = [
+          { id: uid('p'), name: 'Nguyễn Thị Lan', photo: sampleAv('TL','#dbeafe','#1d4ed8'), values: { empCode:'NV001', position:'Kế toán trưởng', gender:'Nữ', cccd:'079194012345', cccdIssueDate:'2021-06-15', cccdIssuePlace:'Cục CS QLHC về TTXH', permanentAddress:'125 Lê Văn Sỹ, Quận 3, TP.HCM', tempAddress:'125 Lê Văn Sỹ, Quận 3, TP.HCM', joinDate:'2023-04-01', contractType:'Không xác định thời hạn', contractDuration:'Không thời hạn', contractStart:'2025-04-01', contractEnd:'', contractRenewal:'', note:'Kế toán ca sáng, rất cẩn thận.', phone:'0905 123 456' }, bhxh: { baseAmount:'6.000.000', baseDate:'2023-05-01', increases:[{id:uid('inc'),date:'2024-05-01',increaseAmount:'800.000',newAmount:'',note:'Tăng định kỳ 2024'},{id:uid('inc'),date:'2026-01-01',increaseAmount:'700.000',newAmount:'7.500.000',note:'Điều chỉnh BHXH'}] }, extras:[], createdAt:now, updatedAt:now },
+          { id: uid('p'), name: 'Trần Minh Tuấn', photo: sampleAv('MT','#dcfce7','#15803d'), values: { empCode:'NV002', position:'Quản lý kho', gender:'Nam', cccd:'079088067890', cccdIssueDate:'2022-09-20', cccdIssuePlace:'Cục CS QLHC về TTXH', permanentAddress:'48 Võ Văn Ngân, TP. Thủ Đức', tempAddress:'KDC Linh Đông, TP. Thủ Đức', joinDate:'2025-01-10', contractType:'Xác định thời hạn', contractDuration:'12 tháng', contractStart:'2026-01-10', contractEnd:plusDays(15), contractRenewal:'', note:'Sắp đến hạn tái ký HĐLĐ.', phone:'0912 888 333' }, bhxh: { baseAmount:'5.500.000', baseDate:'2025-02-01', increases:[{id:uid('inc'),date:'2026-02-01',increaseAmount:'500.000',newAmount:'',note:'Tăng sau 1 năm'}] }, extras:[], createdAt:now, updatedAt:now },
+          { id: uid('p'), name: 'Lê Hồng Nhung', photo: sampleAv('HN','#fce7f3','#be185d'), values: { empCode:'NV003', position:'Nhân viên kinh doanh', gender:'Nữ', cccd:'034201009988', cccdIssueDate:'2023-03-11', cccdIssuePlace:'Bộ Công an', permanentAddress:'Xã Đông Hòa, Thái Bình', tempAddress:'214 Xô Viết Nghệ Tĩnh, Bình Thạnh', joinDate:'2026-10-01', contractType:'Thử việc', contractDuration:'2 tháng', contractStart:'2026-10-01', contractEnd:'2026-11-30', contractRenewal:'2026-12-01', note:'Cần ký HĐ chính thức 12 tháng.', phone:'0987 456 789' }, bhxh: { baseAmount:'5.000.000', baseDate:'2026-12-01', increases:[] }, extras:[], createdAt:now, updatedAt:now }
+        ];
+        await saveState(); renderApp(); toast('Đã thêm 3 hồ sơ mẫu');
+      }
+
+      async function deleteProfile(id) {
+        const p = state.profiles.find((x) => x.id === id); if (!p) return;
+        if (!(await askConfirm('Xóa hồ sơ?', `Bạn có chắc muốn xóa hồ sơ của "${p.name}"?`, 'Xóa hồ sơ'))) return;
+        state.profiles = state.profiles.filter((x) => x.id !== id);
+        await saveState(); closeModal(detailModal); closeModal(editModal); renderApp(); toast('Đã xóa hồ sơ');
+      }
+
+      // Wire events
+      $('fabAdd').addEventListener('click', () => openEdit(null));
+      $('emptyAddBtn').addEventListener('click', () => openEdit(null));
+      $('loadDemoBtn').addEventListener('click', loadDemo);
+      viewCardsBtn.addEventListener('click', async () => { state.viewMode = 'cards'; await saveState(); renderApp(); });
+      viewTableBtn.addEventListener('click', async () => { state.viewMode = 'table'; await saveState(); renderApp(); });
+      searchInput.addEventListener('input', renderApp);
+      searchClear.addEventListener('click', () => { searchInput.value = ''; renderApp(); searchInput.focus(); });
+      profileGrid.addEventListener('click', (e) => { const c = e.target.closest('[data-pid]'); if (c) openDetail(c.dataset.pid); });
+      hrTableBody.addEventListener('click', (e) => { const r = e.target.closest('tr[data-pid]'); if (r) openDetail(r.dataset.pid); });
+      ['joinDate','contractStart','contractDuration','contractEnd'].forEach((id) => fInputs[id].addEventListener('input', updateHints));
+      bhxhBaseInput.addEventListener('input', updateBhxhPreview);
+      bhxhBaseInput.addEventListener('blur', () => { if (bhxhBaseInput.value.trim()) bhxhBaseInput.value = fmtMoneyInput(bhxhBaseInput.value); updateBhxhPreview(); });
+      bhxhDateInput.addEventListener('input', updateBhxhPreview);
+      $('addBhxhIncBtn').addEventListener('click', () => { draftBhxh.push({ id: uid('inc'), date:'', increaseAmount:'', newAmount:'', note:'' }); renderBhxhRows(); });
+      $('addExtraRowBtn').addEventListener('click', () => addExtraRow('',''));
+      document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal($(b.dataset.close))));
+      [editModal, detailModal, settingsModal, confirmModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) { if (m === confirmModal && confirmResolver) { confirmResolver(false); confirmResolver = null; } closeModal(m); } }));
+      lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (lightbox.classList.contains('open')) lightbox.classList.remove('open'); else if (confirmModal.classList.contains('open')) { if (confirmResolver) confirmResolver(false); confirmResolver = null; closeModal(confirmModal); } else if (editModal.classList.contains('open')) closeModal(editModal); else if (detailModal.classList.contains('open')) closeModal(detailModal); else if (settingsModal.classList.contains('open')) closeModal(settingsModal); } });
+
+      pickPhotoBtn.addEventListener('click', () => photoFileInput.click());
+      photoPreview.addEventListener('click', () => photoFileInput.click());
+      removePhotoBtn.addEventListener('click', () => { draftPhoto = null; photoFileInput.value = ''; renderPhotoPrev(); });
+      const handlePhoto = async (f) => { if (!f) return; try { draftPhoto = await processImage(f); renderPhotoPrev(); } catch (e) { toast(e.message); } };
+      photoFileInput.addEventListener('change', (e) => handlePhoto(e.target.files[0]));
+      photoDropZone.addEventListener('dragover', (e) => { e.preventDefault(); photoDropZone.classList.add('dragover'); });
+      photoDropZone.addEventListener('dragleave', () => photoDropZone.classList.remove('dragover'));
+      photoDropZone.addEventListener('drop', (e) => { e.preventDefault(); photoDropZone.classList.remove('dragover'); handlePhoto(e.dataTransfer.files[0]); });
+
+      profileForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = nameInput.value.trim(); if (!name) { nameInput.focus(); return toast('Vui lòng nhập họ và tên'); }
+        const values = {}; CORE_IDS.forEach((id) => { values[id] = fInputs[id].value.trim(); });
+        profileForm.querySelectorAll('[data-cf]').forEach((el) => { values[el.dataset.cf] = el.value.trim(); });
+        const bhxh = { baseAmount: bhxhBaseInput.value.trim(), baseDate: bhxhDateInput.value.trim(), increases: draftBhxh.filter((i) => i.date.trim() || i.increaseAmount.trim() || i.newAmount.trim() || i.note.trim()).map((i) => ({ id: i.id || uid('inc'), date: i.date.trim(), increaseAmount: i.increaseAmount.trim(), newAmount: i.newAmount.trim(), note: i.note.trim() })) };
+        const extras = []; extraContainer.querySelectorAll('.extra-row').forEach((r) => { const l = r.querySelector('.extra-label').value.trim(), v = r.querySelector('.extra-value').value.trim(); if (l || v) extras.push({ label: l, value: v }); });
+        const now = Date.now();
+        if (editingProfileId) {
+          const i = state.profiles.findIndex((x) => x.id === editingProfileId);
+          if (i !== -1) state.profiles[i] = { ...state.profiles[i], name, photo: draftPhoto, values: { ...(state.profiles[i].values || {}), ...values }, bhxh, extras, updatedAt: now };
+          if (!(await saveState())) return;
+          closeModal(editModal); renderApp(); if (detailModal.classList.contains('open') && activeProfileId === editingProfileId) openDetail(editingProfileId); toast('Đã cập nhật hồ sơ');
+        } else {
+          state.profiles.push({ id: uid('p'), name, photo: draftPhoto, values, bhxh, extras, createdAt: now, updatedAt: now });
+          if (!(await saveState())) { state.profiles.pop(); return; }
+          closeModal(editModal); renderApp(); toast(`Đã tạo hồ sơ (STT ${state.profiles.length})`);
+        }
+      });
+
+      editDeleteBtn.addEventListener('click', () => { if (editingProfileId) deleteProfile(editingProfileId); });
+      $('detailEditBtn').addEventListener('click', () => { if (activeProfileId) openEdit(activeProfileId); });
+      $('detailDeleteBtn').addEventListener('click', () => { if (activeProfileId) deleteProfile(activeProfileId); });
+      $('openSettingsBtn').addEventListener('click', () => { renderSettings(); openModal(settingsModal); });
+      titleSettingInput.addEventListener('input', () => { const t = titleSettingInput.value.trim() || 'Quản lý nhân sự'; appTitleEl.textContent = document.title = t; });
+      titleSettingInput.addEventListener('change', async () => { state.title = titleSettingInput.value.trim() || 'Quản lý nhân sự'; await saveState(); renderApp(); toast('Đã lưu tên trang'); });
+      $('addFieldBtn').addEventListener('click', async () => {
+        const l = newFieldLabel.value.trim(); if (!l) { newFieldLabel.focus(); return toast('Hãy nhập tên mục mới'); }
+        state.customFields.push({ id: uid('f'), label: l, type: newFieldType.value, showOnCard: newFieldShowOnCard.checked });
+        newFieldLabel.value = ''; newFieldShowOnCard.checked = false; await saveState(); renderSettings(); renderApp(); toast('Đã thêm mục: ' + l);
+      });
+      openFolderBtn.addEventListener('click', async () => { try { await fetch('/api/open-folder', { method: 'POST' }); } catch (e) {} });
+      $('exportCsvBtn').addEventListener('click', exportCsv);
+      $('tableExportCsvBtn').addEventListener('click', exportCsv);
+      $('exportBtn').addEventListener('click', async () => {
+        let data = state;
+        if (serverMode) { try { const r = await fetch('/api/state?inline=1', { cache: 'no-store' }); if (r.ok) data = await r.json(); } catch (e) {} }
+        const u = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+        const a = document.createElement('a'); a.href = u; a.download = `sao-luu-nhan-su-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(u);
+        toast('Đã tải file sao lưu');
+      });
+      $('importBtn').addEventListener('click', () => importFileInput.click());
+      importFileInput.addEventListener('change', async (e) => {
+        const f = e.target.files[0]; importFileInput.value = ''; if (!f) return;
+        try {
+          const san = sanitize(JSON.parse(await f.text()));
+          if (!(await askConfirm('Khôi phục dữ liệu?', `File chứa ${san.profiles.length} hồ sơ. Thay thế dữ liệu hiện tại?`, 'Khôi phục'))) return;
+          state = san; await saveState(); renderSettings(); renderApp(); toast('Đã khôi phục dữ liệu');
+        } catch (err) { toast('File sao lưu không hợp lệ'); }
+      });
+
+      // Bấm vào ô có gợi ý: tạm ẩn chữ cũ để hiện đủ danh sách
+      document.querySelectorAll('input[list]').forEach((el) => {
+        let old = '', changed = true;
+        const restore = () => { if (!changed) el.value = old; changed = true; };
+        el.addEventListener('focus', () => { old = el.value; changed = false; if (old) el.value = ''; });
+        el.addEventListener('input', () => { changed = true; });
+        el.addEventListener('keydown', (e) => { if (e.key === 'Backspace' || e.key === 'Delete') changed = true; if (e.key === 'Enter') restore(); });
+        el.addEventListener('blur', restore);
+      });
+      $('updateBtn').addEventListener('click', async () => {
+        toast('Đang kiểm tra bản mới...');
+        try {
+          const j = await (await fetch('/api/update', { method: 'POST' })).json();
+          toast(j.msg);
+          if (j.updating) setTimeout(() => window.close(), 2500);
+        } catch (e) { toast('Không cập nhật được'); }
+      });
+
+      // Trang trí Giáng sinh: tự tắt ngoài khoảng 15/12 - 5/1
+      (function () {
+        const d = new Date(), m = d.getMonth(), day = d.getDate();
+        if (!((m === 11 && day >= 15) || (m === 0 && day <= 5))) return;
+        const css = document.createElement('style');
+        css.textContent = '.snow{position:fixed;top:-20px;z-index:100;pointer-events:none;color:#93c5fd;animation:fall linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}.brand::before{content:"🎄";font-size:22px}';
+        document.head.appendChild(css);
+        for (let i = 0; i < 30; i++) {
+          const s = document.createElement('span');
+          s.className = 'snow'; s.textContent = '❄';
+          s.style.cssText = `left:${Math.random() * 98}vw;font-size:${10 + Math.random() * 12}px;animation-duration:${7 + Math.random() * 8}s;animation-delay:-${Math.random() * 15}s`;
+          document.body.appendChild(s);
+        }
+        setTimeout(() => toast('🎄 Chúc mừng Giáng sinh!'), 800);
+      })();
+
+      loadState().then(renderApp);
+    })();
+  </script>
+</body>
+</html>
