@@ -1,0 +1,20 @@
+name: Phat hanh
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: cmd
+        run: call build.bat < nul
+      - name: Dang release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = [regex]::Match((Get-Content App.cs -Raw), 'VERSION = "([^"]+)"').Groups[1].Value
+          Set-Content version.txt $v -NoNewline -Encoding ascii
+          gh release create "v$v" CaiDat_QuanLyNhanSu.exe version.txt --title $v
