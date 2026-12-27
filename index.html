@@ -492,7 +492,6 @@
         <div class="section-head"><div><h3 class="section-label">Xuất Excel &amp; sao lưu</h3><p class="section-sub" id="storageSummary">Dữ liệu được lưu ngay trên máy tính.</p></div></div>
         <div class="backup-box">
           <button type="button" class="btn-chip" id="openFolderBtn" style="display: none;">Mở thư mục dữ liệu</button>
-          <button type="button" class="btn-chip accent" id="updateBtn">Cập nhật</button>
           <button type="button" class="btn-chip accent" id="exportCsvBtn">Xuất file Excel (.csv)</button>
           <button type="button" class="btn-chip" id="exportBtn">Tải bản sao lưu (.json)</button>
           <button type="button" class="btn-chip" id="importBtn">Khôi phục từ file</button>
@@ -1079,15 +1078,6 @@
         el.addEventListener('keydown', (e) => { if (e.key === 'Backspace' || e.key === 'Delete') changed = true; if (e.key === 'Enter') restore(); });
         el.addEventListener('blur', restore);
       });
-      $('updateBtn').addEventListener('click', async () => {
-        toast('Đang kiểm tra bản mới...');
-        try {
-          const j = await (await fetch('/api/update', { method: 'POST' })).json();
-          toast(j.msg);
-          if (j.updating) setTimeout(() => window.close(), 2500);
-        } catch (e) { toast('Không cập nhật được'); }
-      });
-
       // Trang trí Giáng sinh: tự tắt ngoài khoảng 15/12 - 5/1
       (function () {
         const d = new Date(), m = d.getMonth(), day = d.getDate();
@@ -1103,6 +1093,61 @@
         }
         setTimeout(() => toast('🎄 Chúc mừng Giáng sinh!'), 800);
       })();
+
+      // Mở app: có bản mới thì bắt buộc cập nhật. Mất mạng thì dùng bình thường.
+      (async function () {
+        let j;
+        try { j = await (await fetch('/api/update?check=1', { method: 'POST' })).json(); } catch (e) { return; }
+        if (!j.newer) return;
+        const box = document.createElement('div');
+        box.className = 'modal-backdrop open';
+        box.style.zIndex = 85;
+        box.innerHTML = '<div class="modal-dialog small"><div class="modal-header"><h2 class="modal-title">Có bản cập nhật mới</h2></div><div class="modal-body"><p></p></div><div class="modal-footer"><div class="footer-right"><button type="button" class="btn-secondary" hidden>Để sau</button><button type="button" class="btn-primary">Cập nhật ngay</button></div></div></div>';
+        document.body.appendChild(box);
+        const text = box.querySelector('p'), later = box.querySelector('.btn-secondary'), go = box.querySelector('.btn-primary');
+        text.textContent = 'Phiên bản ' + j.newer + ' đã sẵn sàng. Vui lòng cập nhật để tiếp tục.';
+        later.addEventListener('click', () => box.remove());
+        go.addEventListener('click', async () => {
+          go.disabled = true; text.textContent = 'Đang tải bản mới...';
+          let r = {};
+          try { r = await (await fetch('/api/update', { method: 'POST' })).json(); } catch (e) {}
+          if (r.updating) { text.textContent = r.msg; setTimeout(() => window.close(), 2500); return; }
+          text.textContent = r.msg || 'Không cập nhật được';
+          go.disabled = false; later.hidden = false;
+        });
+      })();
+
+      // 15 giây đầu sau khi mở: quét liên tục tìm dữ liệu rồi hỏi có lấy không
+      let asking = false, busy = false, left = 8;
+      async function checkData() {
+        if (!serverMode || asking || busy || document.querySelector('.modal-backdrop.open')) return;
+        left--; busy = true;
+        let j;
+        try { j = await (await fetch('/api/changed', { cache: 'no-store' })).json(); } catch (e) { return; } finally { busy = false; }
+        if (!(j.changed || j.found) || asking || document.querySelector('.modal-backdrop.open')) return;
+        asking = true; left = 0;
+        const box = document.createElement('div');
+        box.className = 'modal-backdrop open';
+        box.style.zIndex = 80;
+        box.innerHTML = '<div class="modal-dialog small"><div class="modal-header"><h2 class="modal-title">Phát hiện dữ liệu khác trong thư mục</h2></div><div class="modal-body"><p></p></div><div class="modal-footer"><div class="footer-right"><button type="button" class="btn-secondary">Không, giữ nguyên</button><button type="button" class="btn-primary">Lấy dữ liệu</button></div></div></div>';
+        document.body.appendChild(box);
+        box.querySelector('p').textContent = j.found ? `Tìm thấy ${j.count} hồ sơ (lưu lúc ${j.time}) tại: ${j.found}. Bạn có muốn lấy không?` : `File lưu lúc ${j.time}, có ${j.count} hồ sơ. Bạn đang mở ${state.profiles.length} hồ sơ. Bạn có muốn lấy không?`;
+        const done = () => { box.remove(); asking = false; renderApp(); };
+        box.querySelector('.btn-secondary').addEventListener('click', async () => { if (j.found || await saveState()) done(); });
+        box.querySelector('.btn-primary').addEventListener('click', async () => {
+          if (j.found) {
+            try { if (!(await fetch('/api/import', { method: 'POST' })).ok) throw new Error(); }
+            catch (e) { toast('Không lấy được dữ liệu'); return; }
+            await loadState(); done(); toast('Đã lấy dữ liệu'); return;
+          }
+          try {
+            const r = await fetch('/api/backup', { method: 'POST', body: JSON.stringify(state) });
+            if (!r.ok) throw new Error();
+          } catch (e) { toast('Không sao lưu được, chưa lấy dữ liệu'); return; }
+          await loadState(); done(); toast('Đã lấy dữ liệu');
+        });
+      }
+      const scan = setInterval(() => { if (left <= 0) { clearInterval(scan); return; } checkData(); }, 2000);
 
       loadState().then(renderApp);
     })();

@@ -415,10 +415,10 @@ namespace QuanLyNhanSuApp
             return Encoding.ASCII.GetString(bytes.ToArray());
         }
 
-        private const string VERSION = "1.2";
+        private const string VERSION = "1.5";
         private const string UPDATE_URL = "https://github.com/LeHoangPhuc18012013/quan-ly-nhan-su/releases/latest/download/";
 
-        private void Update(NetworkStream stream)
+        private void Update(NetworkStream stream, bool checkOnly)
         {
             Dictionary<string, object> r = new Dictionary<string, object>();
             string setup = null;
@@ -429,6 +429,7 @@ namespace QuanLyNhanSuApp
                 {
                     string latest = wc.DownloadString(UPDATE_URL + "version.txt").Trim('\uFEFF', '\u00EF', '\u00BB', '\u00BF', ' ', '\t', '\r', '\n');
                     if (new Version(latest) <= new Version(VERSION)) r["msg"] = "Đang dùng bản mới nhất (" + VERSION + ")";
+                    else if (checkOnly) { r["newer"] = latest; }
                     else
                     {
                         string file = Path.Combine(Path.GetTempPath(), "CaiDat_QuanLyNhanSu.exe");
@@ -446,7 +447,7 @@ namespace QuanLyNhanSuApp
 
         private void RouteRequest(NetworkStream stream, HttpRequest req)
         {
-            if (req.Method == "POST" && req.Path == "/api/update") { Update(stream); return; }
+            if (req.Method == "POST" && req.Path == "/api/update") { Update(stream, req.Query == "check=1"); return; }
             if (req.Method == "GET" && (req.Path == "/" || req.Path == "/index.html"))
             {
                 SendResponse(stream, 200, "OK", "text/html; charset=utf-8", _indexHtmlBytes, "no-store");
@@ -498,6 +499,19 @@ namespace QuanLyNhanSuApp
                 SendResponse(stream, 200, "OK", GetMimeFromExt(Path.GetExtension(fn)), File.ReadAllBytes(fp), "public, max-age=86400");
                 return;
             }
+            if (req.Method == "GET" && req.Path == "/api/changed") { SendJson(stream, 200, CheckData()); return; }
+            if (req.Method == "POST" && req.Path == "/api/backup")
+            {
+                try { lock (_dataLock) { BackupText("truoc-khi-lay", Encoding.UTF8.GetString(req.Body)); } SendJson(stream, 200, new Dictionary<string, object>()); }
+                catch { SendJson(stream, 500, new Dictionary<string, object>()); }
+                return;
+            }
+            if (req.Method == "POST" && req.Path == "/api/import")
+            {
+                try { ImportFound(); SendJson(stream, 200, new Dictionary<string, object>()); }
+                catch { SendJson(stream, 500, new Dictionary<string, object>()); }
+                return;
+            }
             if (req.Method == "POST" && req.Path == "/api/open-folder")
             {
                 OpenStorageFolder();
@@ -508,13 +522,119 @@ namespace QuanLyNhanSuApp
             SendResponse(stream, 404, "Not Found", "text/plain", new byte[0], null);
         }
 
+        private string _knownData; // nội dung data.json mà app đang mở
+
+        private string ReadDataRaw()
+        {
+            try { return File.Exists(_dataFile) ? File.ReadAllText(_dataFile, Encoding.UTF8) : null; }
+            catch { return null; }
+        }
+
+        private void BackupText(string prefix, string json)
+        {
+            Directory.CreateDirectory(_backupsDir);
+            File.WriteAllText(Path.Combine(_backupsDir, prefix + "-" + DateTime.Now.ToString("yyyy-MM-dd-HHmmss-fff") + ".json"), json, new UTF8Encoding(false));
+        }
+
+        private string _found; // file dữ liệu tìm thấy trong thư mục con
+
+        private int CountProfiles(string raw)
+        {
+            try
+            {
+                Dictionary<string, object> d = CreateSerializer().Deserialize<Dictionary<string, object>>(raw);
+                ArrayList list = d != null && d.ContainsKey("profiles") ? d["profiles"] as ArrayList : null;
+                return list == null ? 0 : list.Count;
+            }
+            catch { return 0; }
+        }
+
+        // Quét thư mục cài đặt và mọi thư mục con (trừ backups), lấy file mới nhất có hồ sơ
+        private string FindData()
+        {
+            char[] seps = new char[] { '\\', '/' };
+            bool driveRoot = Path.GetFullPath(_storageDir + Path.DirectorySeparatorChar).TrimEnd(seps) == Path.GetPathRoot(Path.GetFullPath(_storageDir + Path.DirectorySeparatorChar)).TrimEnd(seps);
+            Queue<string> dirs = new Queue<string>();
+            dirs.Enqueue(_storageDir + Path.DirectorySeparatorChar);
+            string best = null; DateTime bestTime = DateTime.MinValue; int seen = 0;
+            while (dirs.Count > 0 && seen++ < 3000)
+            {
+                string dir = dirs.Dequeue();
+                try
+                {
+                    foreach (string f in Directory.GetFiles(dir, "*.json"))
+                    {
+                        string name = Path.GetFileName(f).ToLowerInvariant();
+                        if (!name.StartsWith("data") && !name.StartsWith("sao-luu-nhan-su")) continue;
+                        DateTime t = File.GetLastWriteTime(f);
+                        if (t > bestTime && CountProfiles(File.ReadAllText(f, Encoding.UTF8)) > 0) { best = f; bestTime = t; }
+                    }
+                    if (driveRoot) break; // cài thẳng ở ổ đĩa thì không quét sâu
+                    foreach (string sub in Directory.GetDirectories(dir))
+                    {
+                        if (string.Equals(Path.GetFileName(sub), "backups", StringComparison.OrdinalIgnoreCase)) continue;
+                        if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0 && Path.DirectorySeparatorChar == '/') continue;
+                        dirs.Enqueue(sub);
+                    }
+                }
+                catch { }
+            }
+            return best;
+        }
+
+        private void ImportFound()
+        {
+            lock (_dataLock)
+            {
+                if (_found == null) throw new InvalidOperationException("Không có file.");
+                if (CountProfiles(ReadDataRaw() ?? "") > 0) throw new InvalidOperationException("Dữ liệu hiện tại không trống.");
+                string raw = File.ReadAllText(_found, Encoding.UTF8);
+                string images = Path.Combine(Path.GetDirectoryName(_found), "images");
+                if (Directory.Exists(images))
+                    foreach (string f in Directory.GetFiles(images))
+                    {
+                        string to = Path.Combine(_imagesDir, Path.GetFileName(f));
+                        if (!File.Exists(to)) File.Copy(f, to);
+                    }
+                _knownData = ReadDataRaw();
+                SaveStateJson(raw);
+            }
+        }
+
+        private Dictionary<string, object> CheckData()
+        {
+            Dictionary<string, object> r = new Dictionary<string, object>();
+            lock (_dataLock)
+            {
+                string raw = ReadDataRaw();
+                int count = raw == null ? 0 : CountProfiles(raw);
+                string file = _dataFile;
+                if (count > 0)
+                {
+                    if (raw == _knownData) return r;
+                    r["changed"] = true;
+                }
+                else
+                {
+                    _found = FindData();
+                    if (_found == null) return r;
+                    file = _found;
+                    try { count = CountProfiles(File.ReadAllText(file, Encoding.UTF8)); } catch { return r; }
+                    r["found"] = file;
+                }
+                r["count"] = count;
+                r["time"] = File.GetLastWriteTime(file).ToString("HH:mm dd/MM/yyyy");
+                return r;
+            }
+        }
+
         private string ReadStateJson(bool inlinePhotos)
         {
             lock (_dataLock)
             {
                 if (!File.Exists(_dataFile)) return "{}";
                 string raw = File.ReadAllText(_dataFile, Encoding.UTF8);
-                if (!inlinePhotos) return raw;
+                if (!inlinePhotos) { _knownData = raw; return raw; }
                 JavaScriptSerializer ser = CreateSerializer();
                 Dictionary<string, object> dict = ser.Deserialize<Dictionary<string, object>>(raw);
                 if (dict != null && dict.ContainsKey("profiles"))
@@ -589,21 +709,17 @@ namespace QuanLyNhanSuApp
                     }
                 }
 
+                string onDisk = ReadDataRaw();
+                if (onDisk != null && _knownData != null && onDisk != _knownData) BackupText("du-lieu-may-khac", onDisk);
+
                 string tmp = _dataFile + ".tmp";
                 File.WriteAllText(tmp, ser.Serialize(dict), new UTF8Encoding(false));
                 if (File.Exists(_dataFile)) File.Delete(_dataFile);
                 File.Move(tmp, _dataFile);
+                _knownData = ReadDataRaw();
 
                 File.Copy(_dataFile, Path.Combine(_backupsDir, "data-" + DateTime.Now.ToString("yyyy-MM-dd") + ".json"), true);
 
-                try
-                {
-                    foreach (string f in Directory.GetFiles(_imagesDir))
-                    {
-                        if (!keep.Contains(Path.GetFileName(f))) File.Delete(f);
-                    }
-                }
-                catch { }
                 return dict;
             }
         }
