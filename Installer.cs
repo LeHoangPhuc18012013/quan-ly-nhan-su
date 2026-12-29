@@ -263,7 +263,8 @@ namespace QuanLyNhanSuInstaller
 
             if (update) this.Shown += delegate
             {
-                string dir = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuanLyNhanSu", "InstallLocation", null) as string;
+                // Ưu tiên cài đúng vào thư mục của app đang mở
+                string dir = RunningAppDir() ?? Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuanLyNhanSu", "InstallLocation", null) as string;
                 if (dir == null) return;
                 _pathBox.Text = dir;
                 _chkDesktop.Checked = false;
@@ -271,6 +272,15 @@ namespace QuanLyNhanSuInstaller
                 RunInstall();
                 if (_step == 3) OnNextClick(this, EventArgs.Empty);
             };
+        }
+
+        private static string RunningAppDir()
+        {
+            foreach (Process p in Process.GetProcessesByName("QuanLyNhanSu"))
+            {
+                try { return Path.GetDirectoryName(p.MainModule.FileName); } catch { }
+            }
+            return null;
         }
 
         private Button MakeButton(string text, int x, int y, int w, int h, bool primary)
