@@ -415,7 +415,7 @@ namespace QuanLyNhanSuApp
             return Encoding.ASCII.GetString(bytes.ToArray());
         }
 
-        private const string VERSION = "1.7";
+        private const string VERSION = "1.8";
         private const string UPDATE_URL = "https://github.com/LeHoangPhuc18012013/quan-ly-nhan-su/releases/latest/download/";
 
         private void Update(NetworkStream stream, bool checkOnly)

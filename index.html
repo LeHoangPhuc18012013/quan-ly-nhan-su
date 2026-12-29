@@ -320,7 +320,7 @@
       <div class="header-actions">
         <div class="search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="text" id="searchInput" class="search-input" placeholder="Tìm tên, mã NV, CCCD, chức danh..." autocomplete="off" />
+          <input type="text" id="searchInput" class="search-input" placeholder="Tìm tên, CCCD... hoặc gõ: tháng 1" autocomplete="off" />
           <button type="button" id="searchClear" class="search-clear" title="Xóa tìm kiếm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
         <div class="view-switch">
@@ -333,6 +333,7 @@
   </header>
 
   <main class="main-container">
+    <div id="monthBar" style="display:none;gap:8px;flex-wrap:wrap;margin-bottom:16px;"></div>
     <div id="profileGrid" class="profile-grid"></div>
     <div id="tableContainer" style="display: none;">
       <div class="table-toolbar">
@@ -771,13 +772,34 @@
         return false;
       }
 
+      // Lọc theo tháng: gõ "tháng 1" hoặc "tháng 1/2027"
+      const MONTH_FIELDS = [['birthDate','Sinh nhật'],['contractEnd','Hết hạn HĐ'],['contractRenewal','Tái ký HĐ'],['contractStart','HĐ bắt đầu'],['joinDate','Vào công ty'],['cccdIssueDate','Ngày cấp CCCD']];
+      let monthField = '';
+      function parseMonth(q) {
+        const m = /^thang\s*(\d{1,2})(?:\s*[\/-]\s*(\d{4}))?$/.exec(q);
+        return m && +m[1] >= 1 && +m[1] <= 12 ? { m: +m[1], y: m[2] ? +m[2] : 0 } : null;
+      }
+      const inMonth = (p, id, t) => { const d = parseIso(p.values[id]); return !!d && d.getMonth() + 1 === t.m && (!t.y || d.getFullYear() === t.y); };
+      function renderMonthBar(t) {
+        const bar = $('monthBar');
+        bar.style.display = t ? 'flex' : 'none';
+        if (!t) { monthField = ''; return; }
+        const label = `tháng ${t.m}${t.y ? '/' + t.y : ''}`;
+        const chip = (id, text, n) => `<button type="button" class="btn-chip ${monthField === id ? 'accent' : ''}" data-mf="${id}">${text} (${n})</button>`;
+        bar.innerHTML = chip('', `Tất cả ${label}`, state.profiles.filter((p) => MONTH_FIELDS.some(([id]) => inMonth(p, id, t))).length)
+          + MONTH_FIELDS.map(([id, name]) => chip(id, `${name} ${label}`, state.profiles.filter((p) => inMonth(p, id, t)).length)).join('');
+      }
+      $('monthBar').addEventListener('click', (e) => { const b = e.target.closest('[data-mf]'); if (b) { monthField = b.dataset.mf; renderApp(); } });
+
       function renderApp() {
         document.title = state.title; appTitleEl.textContent = state.title;
         viewCardsBtn.classList.toggle('active', state.viewMode === 'cards');
         viewTableBtn.classList.toggle('active', state.viewMode === 'table');
         const qRaw = searchInput.value.trim(), q = normVi(qRaw);
         searchClear.classList.toggle('visible', qRaw.length > 0);
-        const filtered = state.profiles.map((p, i) => ({ p, stt: i + 1 })).filter(({ p, stt }) => matches(p, stt, q));
+        const month = parseMonth(q);
+        renderMonthBar(month);
+        const filtered = state.profiles.map((p, i) => ({ p, stt: i + 1 })).filter(({ p, stt }) => month ? (monthField ? inMonth(p, monthField, month) : MONTH_FIELDS.some(([id]) => inMonth(p, id, month))) : matches(p, stt, q));
         profileCountEl.textContent = state.profiles.length ? (q ? `${filtered.length} / ${state.profiles.length} người` : `${state.profiles.length} người`) : '';
 
         if (!filtered.length) {
