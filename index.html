@@ -347,6 +347,7 @@
       <p class="empty-desc" id="emptyDesc">Bấm nút dấu + ở góc dưới bên phải để thêm người đầu tiên.</p>
       <div class="empty-actions" id="emptyActions">
         <button type="button" class="btn-primary" id="emptyAddBtn">+ Thêm người đầu tiên</button>
+        <button type="button" class="btn-secondary" id="emptyImportBtn">Nạp dữ liệu</button>
         <button type="button" class="btn-text-link" id="loadDemoBtn">Thử xem với vài hồ sơ mẫu</button>
       </div>
     </div>
@@ -494,7 +495,7 @@
           <button type="button" class="btn-chip" id="openFolderBtn" style="display: none;">Mở thư mục dữ liệu</button>
           <button type="button" class="btn-chip accent" id="exportCsvBtn">Xuất file Excel (.csv)</button>
           <button type="button" class="btn-chip" id="exportBtn">Tải bản sao lưu (.json)</button>
-          <button type="button" class="btn-chip" id="importBtn">Khôi phục từ file</button>
+          <button type="button" class="btn-chip" id="importBtn">Nhập từ file sao lưu</button>
           <input type="file" id="importFileInput" accept=".json,application/json" hidden />
         </div>
       </div>
@@ -1060,13 +1061,40 @@
         toast('Đã tải file sao lưu');
       });
       $('importBtn').addEventListener('click', () => importFileInput.click());
-      importFileInput.addEventListener('change', async (e) => {
-        const f = e.target.files[0]; importFileInput.value = ''; if (!f) return;
-        try {
-          const san = sanitize(JSON.parse(await f.text()));
-          if (!(await askConfirm('Khôi phục dữ liệu?', `File chứa ${san.profiles.length} hồ sơ. Thay thế dữ liệu hiện tại?`, 'Khôi phục'))) return;
-          state = san; await saveState(); renderSettings(); renderApp(); toast('Đã khôi phục dữ liệu');
-        } catch (err) { toast('File sao lưu không hợp lệ'); }
+      // Nhập file sao lưu: chỉ thêm người chưa có, không xóa hay ghi đè ai
+      async function importFile(f) {
+        let data;
+        try { data = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); if (!Array.isArray(data.profiles)) throw new Error(); }
+        catch (e) { toast('File này không phải file sao lưu'); return; }
+        const inc = sanitize(data), empty = !state.profiles.length;
+        const keys = (p) => [p.id, p.values.cccd ? 'c' + p.values.cccd : '', p.values.empCode ? 'm' + p.values.empCode : ''].filter(Boolean);
+        const have = new Set(state.profiles.flatMap(keys));
+        const added = inc.profiles.filter((p) => { const k = keys(p); if (k.some((x) => have.has(x))) return false; k.forEach((x) => have.add(x)); return true; });
+        if (!added.length) { toast('Không có hồ sơ mới trong file này'); return; }
+        const skipped = inc.profiles.length - added.length;
+        if (!(await askConfirm('Nhập dữ liệu?', `Thêm ${added.length} hồ sơ vào máy này.${skipped ? ` Bỏ qua ${skipped} người đã có.` : ''}`, 'Thêm vào'))) return;
+        if (serverMode && !empty) {
+          try { if (!(await fetch('/api/backup', { method: 'POST', body: JSON.stringify(state) })).ok) throw new Error(); }
+          catch (e) { toast('Không sao lưu được, chưa nhập'); return; }
+        }
+        for (const p of added) {
+          if (p.photo && p.photo.startsWith('/api/images/')) {
+            try { if (!(await fetch(p.photo)).ok) p.photo = null; } catch (e) { p.photo = null; }
+          }
+        }
+        const before = state;
+        const fieldIds = new Set(state.customFields.map((x) => x.id));
+        state = { ...state, title: empty ? inc.title : state.title, customFields: [...state.customFields, ...inc.customFields.filter((x) => !fieldIds.has(x.id))], profiles: [...state.profiles, ...added] };
+        if (!(await saveState())) { state = before; return; }
+        closeModal(settingsModal); renderApp(); toast(`Đã thêm ${added.length} hồ sơ`);
+      }
+      importFileInput.addEventListener('change', (e) => { const f = e.target.files[0]; importFileInput.value = ''; if (f) importFile(f); });
+      $('emptyImportBtn').addEventListener('click', () => importFileInput.click());
+      document.addEventListener('dragover', (e) => e.preventDefault());
+      document.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const f = e.dataTransfer.files[0];
+        if (f && /\.json$/i.test(f.name) && !confirmModal.classList.contains('open') && !editModal.classList.contains('open')) importFile(f);
       });
 
       // Bấm vào ô có gợi ý: tạm ẩn chữ cũ để hiện đủ danh sách
